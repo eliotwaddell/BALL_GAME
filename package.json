@@ -8,9 +8,12 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "gen:puzzles": "vite-node scripts/genPuzzles.ts"
+    "gen:puzzles": "vite-node scripts/genPuzzles.ts",
+    "predev": "node scripts/copyEngine.mjs",
+    "prebuild": "node scripts/copyEngine.mjs"
   },
   "dependencies": {
+    "@mizarjp/yaneuraou.k-p": "^7.6.3-alpha.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

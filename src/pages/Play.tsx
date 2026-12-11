@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Board, type Arrow } from '../ui/Board';
 import { Game, describeResult } from '../shogi/game';
 import { Move, Color, SENTE, GOTE, STARTPOS, isDrop, moveFrom, moveTo, dropType } from '../shogi/position';
-import { usiToMove } from '../shogi/notation';
-import { LEVELS, type SearchResult } from '../ai/search';
-import { Engine } from '../ai/engine';
+import { usiToMove, parseLegalUsi } from '../shogi/notation';
+import { BOTS, botMove, stopJsBot } from '../ai/bots';
+import { getStrongEngine } from '../ai/usi';
 import { MoveList } from '../ui/MoveList';
 import { settings, saveGame } from '../store';
 import { playClack } from '../sound';
@@ -62,9 +62,9 @@ function Setup({ onStart }: { onStart: (s: { opp: Opp; level: number; color: Col
           <>
             <h3>Computer level</h3>
             <div className="levels">
-              {LEVELS.map((l) => (
+              {BOTS.map((l) => (
                 <button key={l.id} className={`level ${level === l.id ? 'on' : ''}`} onClick={() => setLevel(l.id)}>
-                  <b>{l.id}. {l.name}</b><small>{l.blurb}</small>
+                  <b>{l.id}. {l.name} <span className="jp">{l.jp}</span></b><span className="rank">{l.rank}</span><small>{l.blurb}</small>
                 </button>
               ))}
             </div>
@@ -104,6 +104,15 @@ function Setup({ onStart }: { onStart: (s: { opp: Opp; level: number; color: Col
 interface Warning { text: string; threat: Arrow | null; better: Arrow | null }
 
 const clamp = (x: number) => Math.max(-3000, Math.min(3000, x));
+
+interface CoachEval { scoreSente: number; mate: number | null; bestUsi: string | null; pv: string[] }
+/** Quick evaluation for the coach / hints, using the strongest engine available. */
+async function coachEval(sfen: string): Promise<CoachEval> {
+  const eng = await getStrongEngine();
+  const r = await eng.analyze(sfen, eng.strong ? { nodes: 120000 } : { movetime: 700 });
+  const l = r.lines[0];
+  return { scoreSente: l?.scoreSente ?? 0, mate: l?.mate ?? null, bestUsi: r.bestUsi ?? l?.pv[0] ?? null, pv: l?.pv ?? [] };
+}
 const toArrow = (usi: string | null | undefined, color: Arrow['color']): Arrow | null => {
   if (!usi) return null;
   const m = usiToMove(usi);
@@ -123,17 +132,17 @@ function GameView({ opp, level, color, handicap, onNew }: { opp: Opp; level: num
   const [warning, setWarning] = useState<Warning | null>(null);
   const [coachPending, setCoachPending] = useState(false);
   const [showResult, setShowResult] = useState(false);
-  const engine = useMemo(() => new Engine(), []);
-  const coach = useMemo(() => new Engine(), []);
-  const before = useRef<{ key: string; res: Promise<SearchResult> } | null>(null);
+  const before = useRef<{ key: string; res: Promise<CoachEval> } | null>(null);
+  const searchToken = useRef(0);
   const gameId = useRef(`g${Date.now().toString(36)}`);
-  const lvl = LEVELS.find((l) => l.id === level) ?? LEVELS[0];
+  const lvl = BOTS.find((l) => l.id === level) ?? BOTS[0];
   const userColor: Color | null = opp === 'cpu' ? color : null;
   const names: [string, string] = opp === 'cpu'
     ? (color === SENTE ? ['You', lvl.name] : [lvl.name, 'You'])
     : ['Sente', 'Gote'];
 
-  useEffect(() => () => { engine.stop(); coach.stop(); }, [engine, coach]);
+  const stopEngines = () => { searchToken.current++; stopJsBot(); getStrongEngine().then((e) => e.stop()); };
+  useEffect(() => () => stopEngines(), []);
 
   const sfen = game.pos.toSfen();
   const lastMove = game.records.length ? game.records[game.records.length - 1].move : null;
@@ -167,14 +176,18 @@ function GameView({ opp, level, color, handicap, onNew }: { opp: Opp; level: num
   useEffect(() => {
     if (opp !== 'cpu' || game.result || game.turn === color || warning || coachPending) return;
     let cancelled = false;
+    const token = ++searchToken.current;
     setThinking(true);
     const t0 = Date.now();
-    engine.search(game.pos.toSfen(), lvl.opts).then((res) => {
+    const pos = game.pos.clone();
+    botMove(lvl, pos.toSfen()).then((usi) => {
       const wait = Math.max(0, 450 - (Date.now() - t0));
       setTimeout(() => {
-        if (cancelled) return;
+        if (cancelled || token !== searchToken.current) return;
         setThinking(false);
-        if (res.best !== null) play(res.best);
+        const m = usi ? parseLegalUsi(game.pos, usi) : null;
+        if (m !== null) play(m);
+        else if (!game.result) { game.resign(game.turn); bump(); finish(); }
       }, wait);
     });
     return () => { cancelled = true; };
@@ -186,9 +199,8 @@ function GameView({ opp, level, color, handicap, onNew }: { opp: Opp; level: num
     if (!isUserTurn || userColor === null) return;
     const key = sfen;
     if (before.current?.key === key) return;
-    coach.stop();
-    before.current = { key, res: coach.search(sfen, { timeMs: 700 }) };
-  }, [sfen, isUserTurn, userColor, coach]);
+    before.current = { key, res: coachEval(sfen) };
+  }, [sfen, isUserTurn, userColor]);
 
   const onUserMove = async (m: Move) => {
     setWarning(null);
@@ -202,7 +214,8 @@ function GameView({ opp, level, color, handicap, onNew }: { opp: Opp; level: num
     setCoachPending(true);
     bump();
     setThinking(true);
-    const [b, a] = await Promise.all([pre, coach.search(game.pos.toSfen(), { timeMs: 700 })]);
+    const b = await pre;
+    const a = await coachEval(game.pos.toSfen());
     const sign = userColor === SENTE ? 1 : -1;
     const loss = clamp(b.scoreSente * sign) - clamp(a.scoreSente * sign);
     const stillOk = clamp(b.scoreSente * sign) > -1500;
@@ -224,8 +237,7 @@ function GameView({ opp, level, color, handicap, onNew }: { opp: Opp; level: num
   };
 
   const takeback = () => {
-    engine.stop();
-    coach.stop();
+    stopEngines();
     setCoachPending(false);
     setThinking(false);
     setWarning(null);
@@ -242,7 +254,7 @@ function GameView({ opp, level, color, handicap, onNew }: { opp: Opp; level: num
 
   const showHint = async () => {
     if (!isUserTurn) return;
-    const pre = before.current?.key === sfen ? before.current.res : coach.search(sfen, { timeMs: 1200 });
+    const pre = before.current?.key === sfen ? before.current.res : coachEval(sfen);
     const r = await pre;
     setHint(toArrow(r.bestUsi, 'blue'));
   };
@@ -250,7 +262,7 @@ function GameView({ opp, level, color, handicap, onNew }: { opp: Opp; level: num
   const resign = () => {
     if (game.result) return;
     if (!confirm('Resign this game?')) return;
-    engine.stop();
+    stopEngines();
     game.resign(userColor ?? game.turn);
     bump();
     finish();
@@ -297,7 +309,7 @@ function GameView({ opp, level, color, handicap, onNew }: { opp: Opp; level: num
           <button className="btn" onClick={() => setOrientation((o) => (o ^ 1) as Color)}>⇅ Flip</button>
           <button className="btn" onClick={resign} disabled={!!game.result}>⚑ Resign</button>
           <button className="btn" onClick={() => navigate(`/analysis?usi=${encodeURIComponent(game.usiMoves().join(' '))}&sfen=${encodeURIComponent(startSfen)}`)}>⌕ Analyze</button>
-          <button className="btn" onClick={() => { engine.stop(); coach.stop(); onNew(); }}>＋ New game</button>
+          <button className="btn" onClick={() => { stopEngines(); onNew(); }}>＋ New game</button>
         </div>
       </aside>
       {showResult && game.result && (
@@ -308,7 +320,7 @@ function GameView({ opp, level, color, handicap, onNew }: { opp: Opp; level: num
             {userColor !== null && game.result.winner !== userColor && <p className="muted">Every loss is a lesson. Review the game to find the turning point.</p>}
             <div className="row">
               <button className="btn primary" onClick={() => navigate(`/analysis?game=${gameId.current}&review=1`)}>Review game</button>
-              <button className="btn" onClick={() => { engine.stop(); coach.stop(); onNew(); }}>New game</button>
+              <button className="btn" onClick={() => { stopEngines(); onNew(); }}>New game</button>
               <button className="btn" onClick={() => setShowResult(false)}>Close</button>
             </div>
           </div>

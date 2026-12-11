@@ -92,3 +92,26 @@ describe('kif', () => {
     expect(back.moves).toEqual(r.moves);
   });
 });
+
+import { parseInfo } from '../../ai/usi';
+import { sampleLine } from '../../ai/bots';
+describe('usi', () => {
+  it('parses info lines from the side to move', () => {
+    const l = parseInfo('info depth 12 seldepth 18 score cp 85 multipv 2 nodes 12345 nps 400000 pv 7g7f 3c3d', 1)!;
+    expect(l.depth).toBe(12); expect(l.multipv).toBe(2); expect(l.scoreSente).toBe(-85); expect(l.pv).toEqual(['7g7f', '3c3d']);
+    const m = parseInfo('info depth 5 score mate 3 pv G*5b', 0)!;
+    expect(m.mate).toBe(3); expect(m.scoreSente).toBeGreaterThan(20000);
+    expect(parseInfo('info string hello', 0)).toBeNull();
+  });
+  it('softmax sampling respects temperature', () => {
+    const lines = [
+      { multipv: 1, depth: 1, scoreSente: 100, mate: null, nodes: 0, nps: 0, pv: ['a'] },
+      { multipv: 2, depth: 1, scoreSente: -400, mate: null, nodes: 0, nps: 0, pv: ['b'] },
+    ];
+    expect(sampleLine(lines, 0, 0)!.pv[0]).toBe('a');
+    let b = 0;
+    for (let i = 0; i < 2000; i++) if (sampleLine(lines, 0, 100, Math.random)!.pv[0] === 'b') b++;
+    expect(b).toBeGreaterThan(5); expect(b).toBeLessThan(150);
+    expect(sampleLine(lines, 1, 0)!.pv[0]).toBe('b'); // gote prefers sente-negative
+  });
+});
