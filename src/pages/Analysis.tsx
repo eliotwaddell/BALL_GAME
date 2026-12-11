@@ -1,3 +1,4 @@
+import { detectOpening } from '../learn/openings';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Board, type Arrow } from '../ui/Board';
 import { MoveList, type MoveTag } from '../ui/MoveList';
@@ -283,6 +284,7 @@ export function Analysis({ params }: { params: URLSearchParams }) {
   const acc = [gameAccuracy(analysis.drops[0]), gameAccuracy(analysis.drops[1])];
   const reviewDone = review && reviewing === null;
 
+  const opening = game.startSfen === STARTPOS ? detectOpening(game.usiMoves()) : null;
   return (
     <div className="play-layout analysis">
       <div className="board-col">
@@ -305,6 +307,12 @@ export function Analysis({ params }: { params: URLSearchParams }) {
         </div>
       </div>
       <aside className="side-col">
+        {opening && (
+          <a className="opening-pill" href={`#/openings?id=${opening.opening.id}`} title="Practise this opening">
+            📖 {opening.opening.name} <span className="jp">{opening.opening.jp}</span>
+            {opening.depth < game.ply && opening.depth < opening.opening.moves.length && <small className="muted"> · left book at move {opening.depth + 1}</small>}
+          </a>
+        )}
         <div className="card engine-card">
           <div className="row between">
             <label className="toggle"><input type="checkbox" checked={engineOn} onChange={(e) => setEngineOn(e.target.checked)} /> Engine</label>

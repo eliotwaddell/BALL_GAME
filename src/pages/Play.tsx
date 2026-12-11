@@ -9,6 +9,7 @@ import { MoveList } from '../ui/MoveList';
 import { settings, saveGame } from '../store';
 import { playClack } from '../sound';
 import { navigate } from '../router';
+import { TIME_CONTROLS, useClock, formatClock, type TimeControl } from '../ui/clock';
 
 export const HANDICAPS: { id: string; name: string; sfen: string; note: string }[] = [
   { id: 'even', name: 'Even game', sfen: STARTPOS, note: 'Standard rules. Sente moves first.' },
@@ -23,12 +24,12 @@ export const HANDICAPS: { id: string; name: string; sfen: string; note: string }
 type Opp = 'cpu' | 'local';
 
 export function Play({ params }: { params: URLSearchParams }) {
-  const [setup, setSetup] = useState<null | { opp: Opp; level: number; color: Color; handicap: string; giver: 'cpu' | 'me'; sfen?: string }>(() => {
+  const [setup, setSetup] = useState<null | { opp: Opp; level: number; color: Color; handicap: string; giver: 'cpu' | 'me'; sfen?: string; tc?: string }>(() => {
     if (params.get('start')) {
       return {
         opp: (params.get('vs') as Opp) ?? 'cpu', level: +(params.get('level') ?? 1),
         color: params.get('color') === 'w' ? GOTE : SENTE, handicap: params.get('h') ?? 'even', giver: 'cpu',
-        sfen: params.get('sfen') ?? undefined,
+        sfen: params.get('sfen') ?? undefined, tc: params.get('tc') ?? 'none',
       };
     }
     return null;
@@ -37,7 +38,8 @@ export function Play({ params }: { params: URLSearchParams }) {
   return <GameView {...setup} onNew={() => setSetup(null)} />;
 }
 
-function Setup({ onStart }: { onStart: (s: { opp: Opp; level: number; color: Color; handicap: string; giver: 'cpu' | 'me' }) => void }) {
+function Setup({ onStart }: { onStart: (s: { opp: Opp; level: number; color: Color; handicap: string; giver: 'cpu' | 'me'; tc: string }) => void }) {
+  const [tc, setTc] = useState(() => localStorage.getItem('shogi.moe/tc') ?? 'none');
   const [opp, setOpp] = useState<Opp>('cpu');
   const [level, setLevel] = useState(1);
   const [color, setColor] = useState<'b' | 'w' | 'r'>('b');
@@ -47,7 +49,8 @@ function Setup({ onStart }: { onStart: (s: { opp: Opp; level: number; color: Col
     let c: Color = color === 'r' ? (Math.random() < 0.5 ? SENTE : GOTE) : color === 'b' ? SENTE : GOTE;
     // In handicap games the giver (uwate) is always gote and moves first.
     if (handicap !== 'even') c = giver === 'cpu' ? SENTE : GOTE;
-    onStart({ opp, level, color: c, handicap, giver });
+    localStorage.setItem('shogi.moe/tc', tc);
+    onStart({ opp, level, color: c, handicap, giver, tc });
   };
   return (
     <div className="page narrow">
@@ -96,6 +99,12 @@ function Setup({ onStart }: { onStart: (s: { opp: Opp; level: number; color: Col
             </div>
           </>
         )}
+        <h3>Time control</h3>
+        <div className="handicaps">
+          {TIME_CONTROLS.map((t) => (
+            <button key={t.id} className={`chip ${tc === t.id ? 'on' : ''}`} onClick={() => setTc(t.id)}>{t.name}</button>
+          ))}
+        </div>
         <button className="btn primary big" onClick={start}>Start game</button>
       </div>
     </div>
@@ -120,7 +129,8 @@ const toArrow = (usi: string | null | undefined, color: Arrow['color']): Arrow |
   return isDrop(m) ? { from: -1, to: moveTo(m), color, dropType: dropType(m) } : { from: moveFrom(m), to: moveTo(m), color };
 };
 
-function GameView({ opp, level, color, handicap, sfen: customSfen, onNew }: { opp: Opp; level: number; color: Color; handicap: string; giver: 'cpu' | 'me'; sfen?: string; onNew: () => void }) {
+function GameView({ opp, level, color, handicap, sfen: customSfen, tc: tcId, onNew }: { opp: Opp; level: number; color: Color; handicap: string; giver: 'cpu' | 'me'; sfen?: string; tc?: string; onNew: () => void }) {
+  const tc: TimeControl = TIME_CONTROLS.find((t) => t.id === tcId) ?? TIME_CONTROLS[0];
   const st = settings.use();
   const startSfen = customSfen ?? HANDICAPS.find((h) => h.id === handicap)?.sfen ?? STARTPOS;
   const gameRef = useRef(new Game(startSfen));
@@ -148,6 +158,23 @@ function GameView({ opp, level, color, handicap, sfen: customSfen, onNew }: { op
   const sfen = game.pos.toSfen();
   const lastMove = game.records.length ? game.records[game.records.length - 1].move : null;
   const isUserTurn = !game.result && (userColor === null || game.turn === userColor);
+
+  const clockTurn = game.result || warning ? null : (game.turn as 0 | 1);
+  const clock = useClock(tc, clockTurn, game.ply, (loser) => {
+    if (game.result) return;
+    stopEngines();
+    setThinking(false);
+    setCoachPending(false);
+    game.timeout(loser as Color);
+    bump();
+    finish();
+  });
+  const clockFor = (c: Color) => {
+    if (!clock.timed) return null;
+    const f = formatClock(clock.state.main[c], clock.state.period[c], tc);
+    const running = clockTurn === c;
+    return <span className={`clock ${running ? 'running' : ''} ${f.low && running ? 'low' : ''} ${f.byoyomi ? 'byo' : ''}`}>{f.byoyomi && <small>秒読み </small>}{f.text}</span>;
+  };
 
   const finish = () => {
     if (!game.result) return;
@@ -283,11 +310,11 @@ function GameView({ opp, level, color, handicap, sfen: customSfen, onNew }: { op
   return (
     <div className="play-layout">
       <div className="board-col">
-        <div className={`player-tag ${game.turn !== orientation && !game.result ? 'to-move' : ''}`}>{orientation === SENTE ? '☖' : '☗'} {topName}</div>
+        <div className={`player-tag ${game.turn !== orientation && !game.result ? 'to-move' : ''}`}><span>{orientation === SENTE ? '☖' : '☗'} {topName}</span>{clockFor((orientation ^ 1) as Color)}</div>
         <Board sfen={sfen} orientation={orientation} lastMove={lastMove} arrows={arrows}
           movable={warning || game.result ? 'none' : userColor === null ? 'both' : thinking ? 'none' : userColor}
           onMove={onUserMove} />
-        <div className={`player-tag ${game.turn === orientation && !game.result ? 'to-move' : ''}`}>{orientation === SENTE ? '☗' : '☖'} {bottomName}</div>
+        <div className={`player-tag ${game.turn === orientation && !game.result ? 'to-move' : ''}`}><span>{orientation === SENTE ? '☗' : '☖'} {bottomName}</span>{clockFor(orientation)}</div>
       </div>
       <aside className="side-col">
         <div className="card status-card">
@@ -306,7 +333,7 @@ function GameView({ opp, level, color, handicap, sfen: customSfen, onNew }: { op
         <MoveList records={game.records} startSfen={startSfen} current={game.ply} />
         <div className="btn-grid">
           <button className="btn" onClick={showHint} disabled={!isUserTurn || thinking}>💡 Hint</button>
-          <button className="btn" onClick={takeback} disabled={game.ply === 0}>↶ Takeback</button>
+          <button className="btn" onClick={takeback} disabled={game.ply === 0 || clock.timed}>↶ Takeback</button>
           <button className="btn" onClick={() => setOrientation((o) => (o ^ 1) as Color)}>⇅ Flip</button>
           <button className="btn" onClick={resign} disabled={!!game.result}>⚑ Resign</button>
           <button className="btn" onClick={() => navigate(`/analysis?usi=${encodeURIComponent(game.usiMoves().join(' '))}&sfen=${encodeURIComponent(startSfen)}`)}>⌕ Analyze</button>

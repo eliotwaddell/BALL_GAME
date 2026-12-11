@@ -18,6 +18,10 @@ export function Learn() {
         </div>
         <div className="xp-badge"><b>{pr.xp}</b><small>XP</small></div>
       </div>
+      <a className="card openings-banner" href="#/openings">
+        <b>📖 Opening trainer</b>
+        <span className="muted small">Yagura, Fourth-File Rook, Climbing Silver and more. Learn real openings by playing them.</span>
+      </a>
       <div className="progress-bar"><div style={{ width: `${(done / ALL_LESSONS.length) * 100}%` }} /></div>
       <p className="muted small">{done} / {ALL_LESSONS.length} lessons complete</p>
       {CURRICULUM.map((ch) => (
