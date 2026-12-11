@@ -21,8 +21,9 @@ export function dailyPuzzle(): Puzzle {
   return list[seed % list.length];
 }
 
-function pickPuzzle(rating: number, solved: Record<string, boolean>, filter: number, exclude?: string): Puzzle {
-  let pool = PUZZLES.filter((p) => (filter === 0 || p.mateIn === filter) && p.id !== exclude);
+function pickPuzzle(rating: number, solved: Record<string, boolean>, filter: number, exclude?: string, theme = ''): Puzzle {
+  let pool = PUZZLES.filter((p) => (filter === 0 || p.mateIn === filter) && (!theme || p.tags.includes(theme)) && p.id !== exclude);
+  if (!pool.length) pool = PUZZLES.filter((p) => p.id !== exclude);
   const unsolved = pool.filter((p) => !(p.id in solved));
   if (unsolved.length) pool = unsolved;
   pool = pool.slice().sort((a, b) => Math.abs(a.rating - rating) - Math.abs(b.rating - rating)).slice(0, 8);
@@ -38,6 +39,7 @@ export function TsumeMode() {
   const pr = progress.use();
   const st = settings.use();
   const [filter, setFilter] = useState(0);
+  const [theme, setTheme] = useState('');
   const [puzzle, setPuzzle] = useState<Puzzle>(() => {
     const id = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('id');
     return PUZZLES.find((p) => p.id === id) ?? pickPuzzle(progress.get().puzzleRating, progress.get().puzzlesSolved, 0);
@@ -143,7 +145,7 @@ export function TsumeMode() {
     frames.forEach((f, i) => setTimeout(() => { setSfen(f.sfen); setLast(f.last); setLine(labels.slice(0, i + 1)); playClack('move'); }, 600 * (i + 1)));
   };
 
-  const next = () => setPuzzle(pickPuzzle(progress.get().puzzleRating, progress.get().puzzlesSolved, filter, puzzle.id));
+  const next = () => setPuzzle(pickPuzzle(progress.get().puzzleRating, progress.get().puzzlesSolved, filter, puzzle.id, theme));
   const solvedCount = Object.values(pr.puzzlesSolved).filter(Boolean).length;
 
   return (
@@ -161,7 +163,7 @@ export function TsumeMode() {
         </div>
         <div className="card">
           <h2 className="puzzle-title">Mate in {puzzle.mateIn}</h2>
-          <p className="muted small">Puzzle {puzzle.id} · rated {puzzle.rating}{puzzle.tags.length ? ' · ' + puzzle.tags.join(', ') : ''}</p>
+          <p className="muted small">Puzzle {puzzle.id} · rated {puzzle.rating}{state !== 'play' && state !== 'reply' && puzzle.tags.length ? ' · ' + puzzle.tags.join(', ') : ''}</p>
           <p>You are Sente (☗). Every move must be a <b>check</b>. Gote holds all the leftover pieces in hand and will block with drops.</p>
           {line.length > 0 && <div className="line">{line.map((l, i) => <span key={i} className={i % 2 ? 'def' : 'att'}>{l}</span>)}</div>}
           {state === 'play' && puzzle.mateIn > 1 && <p className="muted small">Your moves left: {left}</p>}
@@ -178,9 +180,15 @@ export function TsumeMode() {
           <h3>Mate length</h3>
           <div className="seg">
             {[0, 1, 3, 5].map((f) => (
-              <button key={f} className={filter === f ? 'on' : ''} onClick={() => { setFilter(f); setPuzzle(pickPuzzle(pr.puzzleRating, pr.puzzlesSolved, f)); }}>
+              <button key={f} className={filter === f ? 'on' : ''} onClick={() => { setFilter(f); setPuzzle(pickPuzzle(pr.puzzleRating, pr.puzzlesSolved, f, undefined, theme)); }}>
                 {f === 0 ? 'Mixed' : `${f}-move`}
               </button>
+            ))}
+          </div>
+          <h3>Theme</h3>
+          <div className="seg">
+            {([['', 'Any'], ['sacrifice', 'Sacrifice'], ['drop', 'Drop'], ['promotion', 'Promotion']] as const).map(([t, label]) => (
+              <button key={t} className={theme === t ? 'on' : ''} onClick={() => { setTheme(t); setPuzzle(pickPuzzle(pr.puzzleRating, pr.puzzlesSolved, filter, undefined, t)); }}>{label}</button>
             ))}
           </div>
           <p className="muted small">{PUZZLES.length} puzzles, every one computer-verified to have a single correct first move.</p>
