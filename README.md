@@ -9,7 +9,7 @@
 | **Learn: The Path** | 19 bite-sized interactive lessons across 7 chapters: every piece, promotion, drops & drop rules, check/mate, openings, castles, tactics. Stars, XP, progress saved locally. Every lesson position is machine-validated in the test suite (stars reachable, mates proven, answers legal). |
 | **Beginner pieces** | Three piece styles: *Guided* (kanji + movement dots + letter, default), *Western* (letters + dots, zero kanji), *Classic* (kanji). |
 | **Play** | vs. computer (6 levels: Hiyoko → Oni), pass-and-play, handicap games (komaochi). Hints, takebacks, and a **Coach** that warns you *before* you blunder and shows the threat. |
-| **Tsume puzzles** | 800+ generated, solver-verified mating puzzles (mate in 1/3/5) with a unique first move, Elo-style puzzle rating, streaks, daily puzzle. |
+| **Tsume puzzles** | 1,000+ generated, solver-verified mating puzzles (mate in 1/3/5) with a unique first move, Elo-style puzzle rating, streaks, daily puzzle. |
 | **Analysis** | Live engine with eval bar + best line, one-click **Game Review** (best/inaccuracy/mistake/blunder + eval graph), KIF/SFEN/USI import & export, saved game archive. |
 
 ## Dev
