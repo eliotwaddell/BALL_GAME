@@ -95,7 +95,39 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
         <label className="toggle"><input type="checkbox" checked={s.threats} onChange={(e) => settings.set({ threats: e.target.checked })} /> Highlight my hanging pieces (vs computer)</label>
         <label className="toggle"><input type="checkbox" checked={s.sound} onChange={(e) => settings.set({ sound: e.target.checked })} /> Sound</label>
         <label className="toggle"><input type="checkbox" checked={s.haptics} onChange={(e) => settings.set({ haptics: e.target.checked })} /> Vibration on moves (phones)</label>
+        <h3>Your data</h3>
+        <p className="muted small">Progress, games and settings are stored only in this browser. Back them up to move to another device.</p>
+        <div className="row">
+          <button className="btn" onClick={exportData}>⤓ Export backup</button>
+          <label className="btn">⤒ Restore backup<input type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void importData(f); }} /></label>
+        </div>
       </div>
     </div>
   );
+}
+
+const PREFIX = 'shogi.moe/';
+function exportData() {
+  const data: Record<string, unknown> = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i)!;
+    if (k.startsWith(PREFIX)) data[k.slice(PREFIX.length)] = localStorage.getItem(k);
+  }
+  const blob = new Blob([JSON.stringify({ app: 'shogi.moe', version: 1, date: new Date().toISOString(), data }, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `shogi-moe-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+async function importData(f: File) {
+  try {
+    const j = JSON.parse(await f.text());
+    if (j?.app !== 'shogi.moe' || typeof j.data !== 'object') throw new Error('not a backup');
+    if (!confirm('Replace your current progress with this backup?')) return;
+    for (const [k, v] of Object.entries(j.data)) if (typeof v === 'string') localStorage.setItem(PREFIX + k, v);
+    location.reload();
+  } catch {
+    alert('That file is not a shogi.moe backup.');
+  }
 }
