@@ -53,7 +53,7 @@ No backend yet: progress, settings and games live in `localStorage`.
 
 1. **Online play.** Lobby with *rating-separated* pools (the #1 complaint about Lishogi is that the lobby is stacked with strong players), a "new player" queue, and bots that fill empty queues. Needs a small backend (WebSocket game server + Postgres) plus accounts.
 2. **More training.** A larger opening book (or an explorer built from public game databases), themed puzzles mined from real games, longer tsume (mate in 7+).
-4. **iOS app.** Wrap with Capacitor (same codebase), add haptics and offline puzzles. Monetization idea: free core, an optional one-time "Supporter" unlock (piece sets, board themes, unlimited reviews) to cover the $99/yr developer account. No ads.
+3. **iOS app.** Wrap with Capacitor (same codebase), add haptics and offline puzzles. Monetization idea: free core, an optional one-time "Supporter" unlock (piece sets, board themes, unlimited reviews) to cover the $99/yr developer account. No ads.
 
 ## Licensing note
 
