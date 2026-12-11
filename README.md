@@ -6,7 +6,7 @@
 
 | | |
 |---|---|
-| **Learn: The Path** | 19 bite-sized interactive lessons across 7 chapters: every piece, promotion, drops & drop rules, check/mate, openings, castles, tactics. Stars, XP, progress saved locally. Every lesson position is machine-validated in the test suite. |
+| **Learn: The Path** | 22 bite-sized interactive lessons across 8 chapters: every piece, promotion, drops & drop rules, check/mate, mating drills, openings, castles, piece values, tactics. Stars, XP, progress saved locally. Every lesson position is machine-validated in the test suite. |
 | **Opening trainer** | Yagura, Fourth-File Rook, Central Rook, Third-File Rook, Climbing Silver, Double Wing Attack, Bishop Exchange. Play your side, get the book reply and an explanation; 3 clean runs = mastered. Analysis names the opening and where a game left book. |
 | **Beginner pieces** | Three piece styles: *Guided* (kanji + movement dots + letter, default), *Western* (letters + dots, zero kanji), *Classic* (kanji). |
 | **Play** | 7 computer levels from *Hiyoko* (30 kyu) to *Ryūō* (superhuman). Levels 4+ use a real NNUE engine with MultiPV + softmax sampling, so they make human-like mistakes instead of random ones. Elo-style player rating from even games, byoyomi/Fischer clocks, handicap games, pass-and-play, a **Coach** that warns you *before* you blunder, and hanging-piece highlights. |

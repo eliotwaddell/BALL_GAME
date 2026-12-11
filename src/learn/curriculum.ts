@@ -181,6 +181,31 @@ export const CURRICULUM: Chapter[] = [
     ],
   },
   {
+    id: 'matepractice', title: 'Mating Practice', blurb: 'Drill the patterns until you see them instantly.',
+    lessons: [
+      {
+        id: 'matedrill', title: 'Mate-in-1 drill', icon: G,
+        steps: [
+          { kind: 'info', text: 'Strong players don\'t calculate simple mates: they **recognise** them. Each position below is a real puzzle from our bank. Most finish with a **drop**: look at every square next to the King and ask "what could I put there that can\'t be taken?"' },
+          { kind: 'mate', sfen: 'k1S6/lL7/b1S6/9/9/9/9/9/9 b G2rb3g2s4n2l18p 1', text: 'The King is boxed in by its own pieces. Find the drop.' },
+          { kind: 'mate', sfen: '7bk/9/6G2/9/9/9/9/9/9 b G2rb2g4s4n4l18p 1', text: 'Corner King. Your Gold on 3c is ready to help.' },
+          { kind: 'mate', sfen: '3kB4/9/1n7/9/9/9/9/9/9 b G2rb3g4s3n4l18p 1', text: 'Your Bishop already watches one escape square. Use it.' },
+          { kind: 'mate', sfen: 'kl+R6/1g1+R5/9/9/9/9/9/9/9 b 2b3g4s4n3l18p 1', text: 'Two Dragons! No drop needed this time: one of them can deliver mate.' },
+          { kind: 'mate', sfen: 'k1l6/pss6/lP7/9/SR7/9/9/9/9 b r2b4gs4n2l16p 1', text: 'Your Pawn is one step from the King. Is that enough?' },
+        ],
+      },
+      {
+        id: 'sacmate', title: 'Sacrifice to mate', icon: B,
+        steps: [
+          { kind: 'info', text: 'In tsume, the first move is often a **sacrifice**: you give up a piece so the King (or a defender) is dragged onto a worse square. Since captured pieces come back as drops, a sacrifice in shogi often costs less than it seems.' },
+          { kind: 'mate', n: 3, sfen: 'kns6/gPR6/npS6/9/9/9/9/9/9 b Sr2b3gs2n4l16p 1', text: 'Mate in 3. Start by capturing right next to the King, even though your piece can be taken back.' },
+          { kind: 'mate', n: 3, sfen: 'k2S5/np7/p+Bp6/9/9/9/9/9/9 b G2rb3g3s3n4l15p 1', text: 'Mate in 3. Start with a drop the King can take.' },
+          { kind: 'mate', n: 3, sfen: '6bsk/6S1p/6sG1/9/9/9/9/9/9 b RNrb3gs3n4l17p 1', text: 'Mate in 3. Your Silver on 3b can go somewhere surprising.' },
+        ],
+      },
+    ],
+  },
+  {
     id: 'strategy', title: 'Your First Game Plan', blurb: 'Openings and castles in plain English.',
     lessons: [
       {
@@ -205,6 +230,15 @@ export const CURRICULUM: Chapter[] = [
   {
     id: 'tactics', title: 'Basic Tactics', blurb: 'Forks, free pieces and drop tricks.',
     lessons: [
+      {
+        id: 'values', title: 'What pieces are worth', icon: R,
+        steps: [
+          { kind: 'info', text: 'A common rule of thumb for piece values:\n\n• Pawn **1** · Lance **3** · Knight **4** · Silver **5** · Gold **6** · Bishop **8** · Rook **10**\n• Promoted: Dragon **12**, Horse **10**, and a promoted small piece is worth about a Gold.\n\nUnlike chess, a captured piece **changes sides**, so a trade swings twice: you lose it and your opponent gains it.' },
+          { kind: 'quiz', text: 'You can trade your Silver for your opponent\'s Knight. By the rule of thumb, is that good for you?', options: ['Yes, I win material', 'No, I lose a little', 'It\'s exactly even'], answer: 1, explain: 'A Silver (5) is worth a bit more than a Knight (4). In the endgame, though, a Knight in hand can be a killer drop, so context matters!' },
+          { kind: 'quiz', text: 'Which piece do strong players fear most in their opponent\'s hand, near their King?', options: ['Pawn', 'Gold', 'Lance'], answer: 1, explain: 'A Gold drop next to the King is the most common mating move in shogi (remember "head gold"). Count the Golds in hand when your King is under attack.' },
+          { kind: 'quiz', text: 'Your Rook is attacked. Saving it costs a move, but you could instead play a move that threatens mate. What usually matters more in shogi?', options: ['Always save the Rook', 'Speed: attacking the King first', 'Trade it for a Pawn'], answer: 1, explain: 'In shogi the endgame is a race. Material helps, but being one move faster at the King usually decides the game: "a mate in hand beats a Rook in hand".' },
+        ],
+      },
       {
         id: 'forks', title: 'Forks with drops', icon: N,
         steps: [
