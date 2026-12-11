@@ -148,9 +148,8 @@ textarea { width: 100%; background: var(--bg); color: var(--text); border: 1px s
 .koma-text.latin { font-family: ui-sans-serif, system-ui, sans-serif; font-weight: 800; }
 .koma-text.promoted, .koma-sub.promoted { fill: var(--promoted); }
 .koma-sub { fill: var(--koma-sub); font-family: ui-sans-serif, system-ui, sans-serif; font-weight: 800; }
-.guide-dot { fill: var(--guide); }
-.guide-line { stroke: var(--guide); stroke-width: 5; stroke-linecap: round; }
-.guide-ring { fill: none; stroke: var(--guide); stroke-width: 3; }
+.guide-step { fill: var(--guide); stroke: var(--guide); stroke-width: 1.4; stroke-linejoin: round; opacity: .9; }
+.guide-slide { fill: none; stroke: var(--guide); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; opacity: .9; }
 .drag-ghost { position: fixed; width: calc(var(--bs) / 8.2); height: calc(var(--bs) / 8.2); transform: translate(-50%, -60%) scale(1.15); pointer-events: none; z-index: 100; filter: drop-shadow(0 8px 10px rgba(0,0,0,.4)); }
 
 .hand { width: calc(var(--bs) / 6.2); display: flex; flex-direction: column; gap: 6px; padding: 8px 6px; border-radius: 10px; background: linear-gradient(180deg, var(--hand-1), var(--hand-2)); border: 2px solid var(--board-edge); }

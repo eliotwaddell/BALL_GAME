@@ -36,7 +36,7 @@ export const CURRICULUM: Chapter[] = [
         steps: [
           { kind: 'info', sfen: STARTPOS, text: 'Shogi is played on a 9×9 board. You are **Sente (☗)** at the bottom; you move first and your pieces point **up**. Your opponent, **Gote (☖)**, sits at the top with pieces pointing down at you.' },
           { kind: 'info', sfen: STARTPOS, text: 'Like chess, you win by **checkmating the King**. Unlike chess, **captured pieces switch sides**. Anything you capture goes into your hand, and you can drop it back onto the board later. That is why shogi never fizzles out into a boring draw.' },
-          { kind: 'info', sfen: STARTPOS, text: 'Pieces are flat wedges with their name written on them. The little **dots** show how each piece moves; **lines** mean it can slide any distance. You can switch to classic kanji or pure Western letters any time in ⚙ Settings.' },
+          { kind: 'info', sfen: STARTPOS, text: 'Pieces are flat wedges with their name written on them. Each little **arrowhead** is one step that way; a **double chevron** (») means it can slide any distance. You can switch to classic kanji or pure Western letters any time in ⚙ Settings.' },
           { kind: 'quiz', sfen: STARTPOS, text: 'Quick check: whose pieces point **down**, toward you?', options: ['Mine', "My opponent's"], answer: 1, explain: 'A piece always points toward the enemy, so the ones pointing at you belong to Gote.' },
         ],
       },

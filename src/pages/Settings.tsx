@@ -32,8 +32,8 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('hashchange', onClose); };
   }, [onClose]);
   const styles: [PieceStyle, string, string][] = [
-    ['guided', 'Guided', 'Kanji + movement dots + letter. Best while learning.'],
-    ['western', 'Western', 'Big letters + movement dots. No kanji at all.'],
+    ['guided', 'Guided', 'Kanji + movement arrows + letter. Best while learning.'],
+    ['western', 'Western', 'Big letters + movement arrows. No kanji at all.'],
     ['classic', 'Classic', 'Traditional kanji pieces, like a real board.'],
   ];
   return (

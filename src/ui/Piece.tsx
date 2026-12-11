@@ -5,23 +5,39 @@ import type { PieceStyle } from '../store';
 
 const DR = [-1, -1, -1, 0, 0, 1, 1, 1];
 const DC = [-1, 0, 1, -1, 1, -1, 0, 1];
+/** Where each direction's marker sits, hugging the inside of the koma outline. */
+const ANCHOR: [number, number][] = [[31, 27], [50, 17], [69, 27], [20, 55], [80, 55], [22, 86], [50, 88], [78, 86]];
 
-/** Movement guide marks, drawn from the owner's perspective (up = forward). */
+/** A small wedge pointing along (dx, dy), centred on (x, y). */
+function wedge(x: number, y: number, dx: number, dy: number, len = 5.2, half = 4.4) {
+  const n = Math.hypot(dx, dy); const ux = dx / n, uy = dy / n;
+  const tx = x + ux * len, ty = y + uy * len;
+  const bx = x - ux * len * 0.55, by = y - uy * len * 0.55;
+  return `M${tx.toFixed(1)} ${ty.toFixed(1)} L${(bx - uy * half).toFixed(1)} ${(by + ux * half).toFixed(1)} L${(bx + uy * half).toFixed(1)} ${(by - ux * half).toFixed(1)} Z`;
+}
+/** Open chevron (for sliding moves), tip at (x, y). */
+function chevron(x: number, y: number, dx: number, dy: number, len = 4.6, half = 4.6) {
+  const n = Math.hypot(dx, dy); const ux = dx / n, uy = dy / n;
+  const bx = x - ux * len, by = y - uy * len;
+  return `M${(bx - uy * half).toFixed(1)} ${(by + ux * half).toFixed(1)} L${x.toFixed(1)} ${y.toFixed(1)} L${(bx + uy * half).toFixed(1)} ${(by - ux * half).toFixed(1)}`;
+}
+
+/** Movement guide, drawn from the owner's perspective (up = forward):
+ *  a solid wedge = one step that way, a double chevron = any distance that way. */
 function Guide({ t }: { t: number }) {
   const marks: ReactElement[] = [];
-  const cx = 50, cy = 52;
   for (const d of STEPS[t]) {
-    const x = cx + DC[d] * 27, y = cy + DR[d] * 28;
-    marks.push(<circle key={'s' + d} cx={x} cy={y} r={4.2} className="guide-dot" />);
+    const [x, y] = ANCHOR[d];
+    marks.push(<path key={'s' + d} d={wedge(x, y, DC[d], DR[d])} className="guide-step" />);
   }
   for (const d of SLIDES[t]) {
-    const x1 = cx + DC[d] * 20, y1 = cy + DR[d] * 21;
-    const x2 = cx + DC[d] * 31, y2 = cy + DR[d] * 33;
-    marks.push(<line key={'l' + d} x1={x1} y1={y1} x2={x2} y2={y2} className="guide-line" />);
+    const [x, y] = ANCHOR[d];
+    const ux = DC[d] / Math.hypot(DC[d], DR[d]), uy = DR[d] / Math.hypot(DC[d], DR[d]);
+    marks.push(<path key={'l' + d} d={chevron(x + ux * 4, y + uy * 4, DC[d], DR[d]) + chevron(x - ux * 1.5, y - uy * 1.5, DC[d], DR[d])} className="guide-slide" />);
   }
   if (t === N) {
-    marks.push(<circle key="n1" cx={22} cy={9} r={4.5} className="guide-ring" />);
-    marks.push(<circle key="n2" cx={78} cy={9} r={4.5} className="guide-ring" />);
+    marks.push(<path key="n1" d={wedge(36, 21, -1, -2)} className="guide-step" />);
+    marks.push(<path key="n2" d={wedge(64, 21, 1, -2)} className="guide-step" />);
   }
   return <g className="guide">{marks}</g>;
 }
@@ -41,13 +57,13 @@ export function PieceSvg({ type, gote, style, size }: { type: number; gote: bool
       <g transform={`translate(50 52) scale(${scale}) translate(-50 -52)`}>
         <path d="M50 5 L79 17 L90 96 L10 96 L21 17 Z" className="koma" />
         {guide && <Guide t={type} />}
-        <text x="50" y={style === 'western' ? 64 : guide ? 63 : 68} textAnchor="middle"
+        <text x="50" y={style === 'western' ? 66 : style === 'guided' ? 62 : 68} textAnchor="middle"
           className={`koma-text ${promoted ? 'promoted' : ''} ${style === 'western' ? 'latin' : ''}`}
-          fontSize={style === 'western' ? (big.length > 1 ? 30 : 38) : kanji.length > 1 ? 26 : guide ? 34 : 48}>
+          fontSize={style === 'western' ? (big.length > 1 ? 30 : 38) : kanji.length > 1 ? 24 : guide ? 32 : 48}>
           {big}
         </text>
         {style === 'guided' && (
-          <text x="50" y="94" textAnchor="middle" className={`koma-sub ${promoted ? 'promoted' : ''}`} fontSize="13">{letter}</text>
+          <text x="50" y="77.5" textAnchor="middle" className={`koma-sub ${promoted ? 'promoted' : ''}`} fontSize="9.5">{letter}</text>
         )}
       </g>
     </svg>
