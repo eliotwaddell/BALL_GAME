@@ -347,13 +347,23 @@ function GameView({ opp, level, color, handicap, sfen: customSfen, tc: tcId, onN
         <Board sfen={sfen} orientation={orientation} lastMove={lastMove} arrows={arrows} marks={marks}
           movable={warning || game.result ? 'none' : userColor === null ? 'both' : thinking ? 'none' : userColor}
           onMove={onUserMove} />
+        {warning && (
+          <div className="coach-warning mobile-only">
+            <div className="coach-title">🐣 Coach</div>
+            <p>{warning.text}</p>
+            <div className="row">
+              <button className="btn primary" onClick={takeback}>Take it back</button>
+              <button className="btn" onClick={() => setWarning(null)}>Play on</button>
+            </div>
+          </div>
+        )}
         <div className={`player-tag ${game.turn === orientation && !game.result ? 'to-move' : ''}`}><span>{orientation === SENTE ? '☗' : '☖'} {bottomName}</span>{clockFor(orientation)}</div>
       </div>
       <aside className="side-col">
         <div className="card status-card">
           <div className="status">{status}</div>
           {warning && (
-            <div className="coach-warning">
+            <div className="coach-warning desktop-only">
               <div className="coach-title">🐣 Coach</div>
               <p>{warning.text}</p>
               <div className="row">

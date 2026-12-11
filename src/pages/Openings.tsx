@@ -60,6 +60,7 @@ function Trainer({ op, side }: { op: Opening; side: Color }) {
   const done = ply >= op.moves.length;
   const userTurn = !done && pos.side === side;
   const expected = done ? null : parseLegalUsi(pos, op.moves[ply]);
+  const noteFor = (i: number) => (i >= 0 && op.notes[i] ? op.notes[i] : null);
   const fmt = (p: Position, mv: Move, prev: Move | null) => (st.notation === 'japanese' ? moveToJapanese(p, mv, prev) : moveToWestern(p, mv));
 
   // auto-play the opponent's book moves
@@ -96,6 +97,12 @@ function Trainer({ op, side }: { op: Opening; side: Color }) {
     setTimeout(() => setFlash(null), 600);
   };
 
+  const statusText = done ? (mistakes === 0 ? 'Clean run! ✨' : `Line complete with ${mistakes} slip${mistakes === 1 ? '' : 's'}.`)
+    : userTurn ? (flash === 'bad' ? (fails >= 2 ? 'Not quite. The green arrow shows the book move.' : 'Not the book move. Try again!') : 'Your move: find the book move.')
+    : 'Opponent is replying…';
+  const lastNote = noteFor(ply - 1) ?? noteFor(ply - 2);
+  const mobileStatus = userTurn && !flash && lastNote ? `${statusText} ${lastNote}` : statusText;
+
   const restart = () => { setPly(0); setFails(0); setMistakes(0); setLastMove(null); };
 
   // note for the latest move played, or the move about to be played by the user
@@ -114,6 +121,7 @@ function Trainer({ op, side }: { op: Opening; side: Color }) {
   return (
     <div className="play-layout">
       <div className={`board-col ${flash === 'bad' ? 'shake' : ''}`}>
+        <div className="mobile-only mobile-status">{mobileStatus}</div>
         <Board sfen={pos.toSfen()} orientation={side} lastMove={lastMove} arrows={arrows} movable={userTurn ? side : 'none'} onMove={onMove} />
       </div>
       <aside className="side-col">
@@ -121,11 +129,7 @@ function Trainer({ op, side }: { op: Opening; side: Color }) {
           <a className="muted small" href="#/openings">← All openings</a>
           <h2 style={{ margin: '6px 0' }}>{op.name} <span className="jp">{op.jp}</span></h2>
           <div className="progress-bar"><div style={{ width: `${(ply / op.moves.length) * 100}%` }} /></div>
-          <div className="status" style={{ marginTop: 10 }}>
-            {done ? (mistakes === 0 ? 'Clean run! ✨' : `Line complete with ${mistakes} slip${mistakes === 1 ? '' : 's'}.`)
-              : userTurn ? (flash === 'bad' ? (fails >= 2 ? 'Not quite. The green arrow shows the book move.' : 'Not the book move. Try again!') : 'Your move: find the book move.')
-              : 'Opponent is replying…'}
-          </div>
+          <div className="status" style={{ marginTop: 10 }}>{statusText}</div>
         </div>
         {(noteIdx >= 0 || upcoming) && (
           <div className="card opening-note">
