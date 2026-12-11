@@ -71,7 +71,27 @@ export const progress = createStore('progress', {
   ratingHistory: [] as { t: number; r: number }[],
   /** Spaced-repetition deck built from mistakes found in game reviews. */
   deck: [] as Card[],
+  /** Local dates (YYYY-MM-DD) on which the user trained or played. */
+  activeDays: [] as string[],
 });
+
+const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+// Every progress update comes from a user action, so it marks the day as active.
+progress.subscribe(() => {
+  const t = today();
+  const days = progress.get().activeDays;
+  if (days[days.length - 1] !== t) progress.set({ activeDays: [...days, t].slice(-400) });
+});
+
+/** Consecutive active days ending today (or yesterday, so the streak survives until tonight). */
+export function dayStreak(days: string[]): number {
+  const set = new Set(days);
+  const d = new Date();
+  if (!set.has(today(d))) d.setDate(d.getDate() - 1);
+  let n = 0;
+  while (set.has(today(d))) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
 
 export function addCards(cards: Card[]): number {
   let added = 0;

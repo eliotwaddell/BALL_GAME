@@ -1,5 +1,5 @@
 import { ALL_LESSONS } from '../learn/curriculum';
-import { progress, settings } from '../store';
+import { progress, settings, dayStreak } from '../store';
 import { navigate } from '../router';
 import { Board } from '../ui/Board';
 import { dailyPuzzle, PUZZLES } from './Puzzles';
@@ -122,6 +122,11 @@ function Dashboard() {
         <b>{pr.ratedGames ? Math.round(pr.playRating) : '?'}</b>
         <span className="muted small">{pr.ratedGames ? `≈ ${ratingToRank(pr.playRating)} · ${pr.ratedGames} rated` : 'Beat a bot in an even game'}</span>
         <Sparkline values={[600, ...pr.ratingHistory.map((h) => h.r)]} />
+      </div>
+      <div className="card dash-tile">
+        <small className="muted">Day streak</small>
+        <b>{dayStreak(pr.activeDays)} 🔥</b>
+        <span className="muted small">{pr.activeDays.length} active day{pr.activeDays.length === 1 ? '' : 's'} · train daily</span>
       </div>
       <div className="card dash-tile">
         <small className="muted">Puzzles</small>
