@@ -346,6 +346,7 @@ export function Analysis({ params }: { params: URLSearchParams }) {
           <button className="btn" onClick={() => setPly(game.ply)} title="End (↓)">⏭</button>
           <button className="btn" onClick={() => setOrientation((o) => (o ^ 1) as Color)} title="Flip (f)">⇅</button>
         </div>
+        <div className="muted small shortcuts desktop-only">Keys: ← → moves · ↑ ↓ start/end · <kbd>f</kbd> flip · <kbd>e</kbd> engine · <kbd>t</kbd> threat</div>
       </div>
       <aside className="side-col">
         {opening && (
