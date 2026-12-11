@@ -124,7 +124,7 @@ class YaneuraOuEngine implements AnalysisEngine {
     const threads = Math.max(1, Math.min(8, (navigator.hardwareConcurrency || 2) - 1));
     for (const [k, v] of [
       ['Threads', threads], ['USI_Hash', 64], ['BookFile', 'no_book'], ['NetworkDelay', 0], ['NetworkDelay2', 0],
-      ['MinimumThinkingTime', 0], ['PvInterval', 250], ['ConsiderationMode', 'true'], ['USI_Ponder', 'false'], ['MultiPV', 1],
+      ['MinimumThinkingTime', 1000], ['PvInterval', 250], ['ConsiderationMode', 'true'], ['USI_Ponder', 'false'], ['MultiPV', 1],
     ] as const) e.mod.postMessage(`setoption name ${k} value ${v}`);
     await e.cmdWait('isready', 'readyok');
     return e;
