@@ -13,3 +13,16 @@ export function registerServiceWorker() {
     void reg;
   }).catch(() => { /* offline support is optional */ });
 }
+
+/** Fetch the lazily loaded pages in idle time so the service worker caches them for offline use. */
+export function warmOfflineCache() {
+  if (!import.meta.env.PROD) return;
+  const idle = (window as Window & { requestIdleCallback?: (cb: () => void) => void }).requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 3000));
+  idle(() => {
+    void import('./pages/Puzzles');
+    void import('./pages/Analysis');
+    void import('./pages/Openings');
+    void import('./pages/Editor');
+    void import('./pages/Guide');
+  });
+}

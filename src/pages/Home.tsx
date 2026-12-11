@@ -1,12 +1,11 @@
 import { ALL_LESSONS } from '../learn/curriculum';
-import { progress, settings, dayStreak } from '../store';
+import { progress, settings, dayStreak, openingProgress } from '../store';
 import { navigate } from '../router';
 import { Board } from '../ui/Board';
-import { dailyPuzzle, PUZZLES } from './Puzzles';
+import { useEffect, useState } from 'react';
 import { PieceSvg } from '../ui/Piece';
 import { R, B, G, S, N, L, P, K } from '../shogi/position';
 import { ratingToRank } from '../ai/bots';
-import { openingProgress } from './Openings';
 import { OPENINGS } from '../learn/openings';
 
 export function Home() {
@@ -14,7 +13,9 @@ export function Home() {
   const st = settings.use();
   const done = ALL_LESSONS.filter((l) => pr.lessonsDone[l.id]).length;
   const next = ALL_LESSONS.find((l) => !pr.lessonsDone[l.id]);
-  const daily = dailyPuzzle();
+  const [daily, setDaily] = useState<null | { id: string; sfen: string; mateIn: number; rating: number }>(null);
+  const [puzzleCount, setPuzzleCount] = useState(1000);
+  useEffect(() => { import('./Puzzles').then((m) => { setDaily(m.dailyPuzzle()); setPuzzleCount(m.PUZZLES.length); }); }, []);
   const newcomer = done === 0 && pr.games.length === 0;
   return (
     <div className="page">
@@ -62,7 +63,7 @@ export function Home() {
         <button className="card feature" onClick={() => navigate('/puzzles')}>
           <div className="feature-icon">✦</div>
           <h2>Tsume puzzles</h2>
-          <p>{PUZZLES.length} verified mating puzzles, rated to your level. The way Japanese pros train.</p>
+          <p>{puzzleCount.toLocaleString()} verified mating puzzles, rated to your level. The way Japanese pros train.</p>
           <small className="muted">Rating {pr.puzzleRating} · best streak {pr.bestStreak}</small>
         </button>
         <button className="card feature" onClick={() => navigate('/analysis')}>

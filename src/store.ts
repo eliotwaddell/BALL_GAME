@@ -134,3 +134,6 @@ export function applyTheme() {
   settings.subscribe(apply);
   window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', apply);
 }
+
+/** Per-opening mastery: number of clean (mistake-free) run-throughs. */
+export const openingProgress = createStore('openings', { clean: {} as Record<string, number> });

@@ -3,12 +3,10 @@ import { Board, type Arrow } from '../ui/Board';
 import { Position, Move, SENTE, GOTE, Color, STARTPOS, isDrop, moveFrom, moveTo, dropType } from '../shogi/position';
 import { parseLegalUsi, moveToWestern, moveToJapanese } from '../shogi/notation';
 import { OPENINGS, type Opening } from '../learn/openings';
-import { createStore, settings } from '../store';
+import { openingProgress, settings } from '../store';
 import { playClack } from '../sound';
 import { navigate } from '../router';
 
-/** Per-opening mastery: number of clean (mistake-free) run-throughs, per side. */
-export const openingProgress = createStore('openings', { clean: {} as Record<string, number> });
 
 const FAMILY: Record<Opening['family'], string> = { static: 'Static Rook', ranging: 'Ranging Rook', 'double-static': 'Double Static Rook' };
 

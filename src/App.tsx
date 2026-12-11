@@ -1,15 +1,16 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
+
+const Puzzles = lazy(() => import('./pages/Puzzles').then((m) => ({ default: m.Puzzles })));
+const Analysis = lazy(() => import('./pages/Analysis').then((m) => ({ default: m.Analysis })));
+const Editor = lazy(() => import('./pages/Editor').then((m) => ({ default: m.Editor })));
+const Openings = lazy(() => import('./pages/Openings').then((m) => ({ default: m.Openings })));
+const Guide = lazy(() => import('./pages/Guide').then((m) => ({ default: m.Guide })));
 import { useRoute } from './router';
 import { Home } from './pages/Home';
 import { Play } from './pages/Play';
 import { Learn } from './pages/Learn';
 import { Lesson } from './pages/Lesson';
-import { Puzzles } from './pages/Puzzles';
-import { Analysis } from './pages/Analysis';
 import { SettingsPanel } from './pages/Settings';
-import { Editor } from './pages/Editor';
-import { Openings } from './pages/Openings';
-import { Guide } from './pages/Guide';
 
 const NAV = [
   ['/', 'Home', '⌂'],
@@ -46,7 +47,7 @@ export function App() {
         </nav>
         <button className="icon-btn" onClick={() => setShowSettings(true)} aria-label="Settings">⚙</button>
       </header>
-      <main className="main">{page}</main>
+      <main className="main"><Suspense fallback={<div className="page muted">Loading…</div>}>{page}</Suspense></main>
       {showSettings && <SettingsPanel onClose={() => setShowSettings(false)} />}
     </div>
   );
