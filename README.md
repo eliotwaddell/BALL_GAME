@@ -6,11 +6,14 @@
 
 | | |
 |---|---|
-| **Learn: The Path** | 19 bite-sized interactive lessons across 7 chapters: every piece, promotion, drops & drop rules, check/mate, openings, castles, tactics. Stars, XP, progress saved locally. Every lesson position is machine-validated in the test suite (stars reachable, mates proven, answers legal). |
+| **Learn: The Path** | 19 bite-sized interactive lessons across 7 chapters: every piece, promotion, drops & drop rules, check/mate, openings, castles, tactics. Stars, XP, progress saved locally. Every lesson position is machine-validated in the test suite. |
+| **Opening trainer** | Yagura, Fourth-File Rook, Central Rook, Third-File Rook, Climbing Silver, Double Wing Attack, Bishop Exchange. Play your side, get the book reply and an explanation; 3 clean runs = mastered. Analysis names the opening and where a game left book. |
 | **Beginner pieces** | Three piece styles: *Guided* (kanji + movement dots + letter, default), *Western* (letters + dots, zero kanji), *Classic* (kanji). |
-| **Play** | vs. computer (6 levels: Hiyoko → Oni), pass-and-play, handicap games (komaochi). Hints, takebacks, and a **Coach** that warns you *before* you blunder and shows the threat. |
-| **Tsume puzzles** | 1,000+ generated, solver-verified mating puzzles (mate in 1/3/5) with a unique first move, Elo-style puzzle rating, streaks, daily puzzle. |
-| **Analysis** | Live engine with eval bar + best line, one-click **Game Review** (best/inaccuracy/mistake/blunder + eval graph), KIF/SFEN/USI import & export, saved game archive. |
+| **Play** | 7 computer levels from *Hiyoko* (30 kyu) to *Ryūō* (superhuman). Levels 4+ use a real NNUE engine with MultiPV + softmax sampling, so they make human-like mistakes instead of random ones. Elo-style player rating from even games, byoyomi/Fischer clocks, handicap games, pass-and-play, a **Coach** that warns you *before* you blunder, and hanging-piece highlights. |
+| **Puzzles** | 1,000+ solver-verified tsume (mate in 1/3/5) with a unique first move and a puzzle rating; **Puzzle Rush** (3 min, 3 strikes); **My Mistakes**: positions where you went wrong in reviewed games, drilled with spaced repetition (SM-2). |
+| **Analysis** | YaneuraOu NNUE engine in the browser (WASM, multithreaded) with MultiPV, eval graph, **Game Review** with win%-based move classification and accuracy scores, df-pn **mate finder**, position **editor**, KIF/CSA/SFEN/USI import (paste, file picker or drag & drop, Shift_JIS aware) and export, share links. |
+| **Themes** | 7 UI themes (Night, Day, Sakura, Matcha, Ocean, Sumi ink, Auto), 7 boards, 5 piece colours. |
+| **Offline / PWA** | Service worker caches the app and the engine; it also adds COOP/COEP headers so the multithreaded engine works on static hosts that cannot set headers (e.g. GitHub Pages). |
 
 ## Dev
 
@@ -20,6 +23,8 @@ npm run dev          # http://localhost:5173
 npm test             # rules engine (perft), KIF, curriculum validation
 npm run build        # static site in dist/ — deploy anywhere (Cloudflare Pages, Netlify, …)
 ```
+
+The engine needs `SharedArrayBuffer`, i.e. cross-origin isolation. `public/_headers` sets COOP/COEP on Cloudflare Pages / Netlify; elsewhere the service worker takes care of it. If the engine cannot start (old browser, no WASM SIMD), the app falls back to the built-in JavaScript engine.
 
 Regenerate puzzles (parallelize with different seeds, then merge):
 
@@ -32,11 +37,14 @@ node scripts/mergePuzzles.mjs src/data/puzzles.json /tmp/a.json /tmp/b.json
 
 ```
 src/shogi/    rules engine: position.ts (move gen, drops, nifu, uchifuzume; perft-verified to depth 5),
-              game.ts (history, mate, sennichite, perpetual check), notation.ts, kif.ts, tsume.ts (mate solver)
-src/ai/       search.ts (alpha-beta/PVS, TT, null-move, LMR, quiescence), worker.ts + engine.ts (Web Worker)
-src/learn/    curriculum.ts (lesson content), stars.ts (BFS for "fewest moves")
-src/pages/    Home, Learn, Lesson, Play, Puzzles, Analysis, Settings
-src/ui/       Board (tap + drag, drops, promotion picker, arrows), Piece (SVG koma), MoveList
+              game.ts, notation.ts, kif.ts, csa.ts, tsume.ts (exact mate solver), dfpn.ts (proof-number search),
+              threats.ts
+src/ai/       usi.ts (YaneuraOu WASM over USI + JS fallback), bots.ts (levels, human-like sampling, ratings),
+              review.ts (win%, accuracy, spaced repetition), search.ts + worker.ts + engine.ts (built-in JS engine)
+src/learn/    curriculum.ts, openings.ts, stars.ts
+src/pages/    Home, Learn, Lesson, Openings, Play, Puzzles (+ PuzzleRush, MistakeTrainer), Analysis, Editor, Settings
+src/ui/       Board, Piece (SVG koma), MoveList, TsumeBoard, clock.ts
+public/sw.js  offline cache + cross-origin isolation
 ```
 
 No backend yet: progress, settings and games live in `localStorage`.
@@ -44,6 +52,9 @@ No backend yet: progress, settings and games live in `localStorage`.
 ## Roadmap
 
 1. **Online play.** Lobby with *rating-separated* pools (the #1 complaint about Lishogi is that the lobby is stacked with strong players), a "new player" queue, and bots that fill empty queues. Needs a small backend (WebSocket game server + Postgres) plus accounts.
-2. **Stronger engine for serious study.** Swap in YaneuraOu or Fairy-Stockfish (WASM, NNUE) behind the same `Engine` interface for analysis and review; keep the built-in engine for the friendly bot levels.
-3. **More training.** Opening explorer and trainer (Ranging Rook / Static Rook lines), spaced-repetition review of your own blunders, puzzle rush, themed puzzles from real games.
+2. **More training.** A larger opening book (or an explorer built from public game databases), themed puzzles mined from real games, longer tsume (mate in 7+).
 4. **iOS app.** Wrap with Capacitor (same codebase), add haptics and offline puzzles. Monetization idea: free core, an optional one-time "Supporter" unlock (piece sets, board themes, unlimited reviews) to cover the $99/yr developer account. No ads.
+
+## Licensing note
+
+The analysis engine is [YaneuraOu](https://github.com/yaneurao/YaneuraOu) (GPLv3) with the SuishoPetite network, loaded at runtime from `public/engine/` (copied from the `@mizarjp/yaneuraou.k-p` npm package by `scripts/copyEngine.mjs`). Shipping it inside an App Store build means complying with the GPL (offering the engine's source); the simplest route for iOS is to keep the engine as a separate, swappable component, or to ship the built-in JS engine only.
