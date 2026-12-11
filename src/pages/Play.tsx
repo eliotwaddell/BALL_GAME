@@ -4,7 +4,7 @@ import { hangingPieces } from '../shogi/threats';
 import { pickBookMove } from '../ai/book';
 import { Game, describeResult } from '../shogi/game';
 import { Move, Color, SENTE, GOTE, STARTPOS, isDrop, moveFrom, moveTo, dropType } from '../shogi/position';
-import { usiToMove, parseLegalUsi } from '../shogi/notation';
+import { usiToMove, parseLegalUsi, PIECE_NAME } from '../shogi/notation';
 import { BOTS, botMove, stopJsBot, expected, ratingToRank } from '../ai/bots';
 import { getStrongEngine } from '../ai/usi';
 import { winPercent } from '../ai/review';
@@ -122,7 +122,7 @@ function RatingNote({ onPick }: { onPick: (l: number) => void }) {
     <p className="muted small rating-note">
       {pr.ratedGames > 0
         ? <>Your rating: <b>{Math.round(pr.playRating)}</b> (≈ {ratingToRank(pr.playRating)}) after {pr.ratedGames} rated game{pr.ratedGames === 1 ? '' : 's'}. </>
-        : <>Even games against the computer are rated, with no takebacks. </>}
+        : <>Even games against the computer are rated (no hints or takebacks). </>}
       Suggested: <a href="#" onClick={(e) => { e.preventDefault(); onPick(rec.id); }}>{rec.name}</a>.
     </p>
   );
@@ -156,6 +156,9 @@ function GameView({ opp, level, color, handicap, sfen: customSfen, tc: tcId, onN
   const [orientation, setOrientation] = useState<Color>(opp === 'cpu' ? color : SENTE);
   const [thinking, setThinking] = useState(false);
   const [hint, setHint] = useState<Arrow | null>(null);
+  const [hintStage, setHintStage] = useState<0 | 1 | 2>(0);
+  const [hintText, setHintText] = useState('');
+  const [hintFrom, setHintFrom] = useState<number | null>(null);
   const [warning, setWarning] = useState<Warning | null>(null);
   const [coachPending, setCoachPending] = useState(false);
   const [showResult, setShowResult] = useState(false);
@@ -225,7 +228,7 @@ function GameView({ opp, level, color, handicap, sfen: customSfen, tc: tcId, onN
     const captured = !isDrop(m) && game.pos.board[moveTo(m)] !== 0;
     game.play(m);
     sound(m, captured);
-    setHint(null);
+    setHint(null); setHintStage(0); setHintText(''); setHintFrom(null);
     bump();
     if (game.result) finish();
   };
@@ -315,16 +318,30 @@ function GameView({ opp, level, color, handicap, sfen: customSfen, tc: tcId, onN
       while (game.ply > 0 && game.turn !== userColor) game.undo();
     }
     before.current = null;
-    setHint(null);
+    setHint(null); setHintStage(0); setHintText(''); setHintFrom(null);
     bump();
   };
 
+  // Two-stage hint: first which piece (or which drop), then the full move.
   const showHint = async () => {
     if (!isUserTurn) return;
+    unrated.current = true; // assisted games are not rated
     const pre = before.current?.key === sfen ? before.current.res : coachEval(sfen);
     const r = await pre;
-    setHint(toArrow(r.bestUsi, 'blue'));
+    const a = toArrow(r.bestUsi, 'blue');
+    if (!a) return;
+    if (hintStage === 0) {
+      setHintStage(1);
+      setHintText(a.from < 0 ? `Look at your hand: try dropping a ${PIECE_NAME[a.dropType!]}.` : 'Look at the highlighted piece. Where should it go?');
+      setHintFrom(a.from >= 0 ? a.from : null);
+    } else {
+      setHintStage(2);
+      setHintText('');
+      setHintFrom(null);
+      setHint(a);
+    }
   };
+
 
   const resign = () => {
     if (game.result) return;
@@ -341,6 +358,7 @@ function GameView({ opp, level, color, handicap, sfen: customSfen, tc: tcId, onN
   if (warning?.better) arrows.push(warning.better);
 
   const marks: Record<number, Mark> = {};
+  if (hintStage === 1 && hintFrom !== null) marks[hintFrom] = 'hint';
   if (st.threats && userColor !== null && isUserTurn && !thinking) for (const sq of hangingPieces(game.pos, userColor)) marks[sq] = 'threat';
 
   const topName = names[orientation ^ 1], bottomName = names[orientation];
@@ -371,6 +389,7 @@ function GameView({ opp, level, color, handicap, sfen: customSfen, tc: tcId, onN
       <aside className="side-col">
         <div className="card status-card">
           <div className="status">{status}</div>
+          {hintText && <div className="muted small hint-text">💡 {hintText}</div>}
           {warning && (
             <div className="coach-warning desktop-only">
               <div className="coach-title">🐣 Coach</div>
@@ -384,7 +403,7 @@ function GameView({ opp, level, color, handicap, sfen: customSfen, tc: tcId, onN
         </div>
         <MoveList records={game.records} startSfen={startSfen} current={game.ply} />
         <div className="btn-grid">
-          <button className="btn" onClick={showHint} disabled={!isUserTurn || thinking}>💡 Hint</button>
+          <button className="btn" onClick={showHint} disabled={!isUserTurn || thinking || hintStage === 2}>💡 {hintStage === 1 ? 'Show move' : 'Hint'}</button>
           <button className="btn" onClick={takeback} disabled={game.ply === 0 || clock.timed}>↶ Takeback</button>
           <button className="btn" onClick={() => setOrientation((o) => (o ^ 1) as Color)}>⇅ Flip</button>
           <button className="btn" onClick={resign} disabled={!!game.result}>⚑ Resign</button>
@@ -398,7 +417,7 @@ function GameView({ opp, level, color, handicap, sfen: customSfen, tc: tcId, onN
             <h2>{game.result.winner === null ? 'Draw' : userColor === null ? `${names[game.result.winner]} wins!` : game.result.winner === userColor ? 'You win! 🎉' : 'You lost'}</h2>
             <p>{describeResult(game.result, names)}</p>
             {ratingDelta !== null && <p className={`rating-delta ${ratingDelta >= 0 ? 'up' : 'down'}`}>Rating {Math.round(progress.get().playRating)} ({ratingDelta >= 0 ? '+' : ''}{ratingDelta})</p>}
-            {rated && ratingDelta === null && userColor !== null && <p className="muted small">Unrated (takeback used or game too short).</p>}
+            {rated && ratingDelta === null && userColor !== null && <p className="muted small">Unrated (hint or takeback used, or game too short).</p>}
             {userColor !== null && game.result.winner !== userColor && <p className="muted">Every loss is a lesson. Review the game to find the turning point.</p>}
             <div className="row">
               <button className="btn primary" onClick={() => navigate(`/analysis?game=${gameId.current}&review=1`)}>Review game</button>
