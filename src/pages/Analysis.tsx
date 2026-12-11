@@ -6,6 +6,7 @@ import { Game } from '../shogi/game';
 import { Position, Move, Color, SENTE, STARTPOS, isDrop, moveFrom, moveTo, dropType } from '../shogi/position';
 import { usiToMove, parseLegalUsi, moveToWestern, moveToJapanese } from '../shogi/notation';
 import { parseKif, toKif } from '../shogi/kif';
+import { parseCsa } from '../shogi/csa';
 import { getStrongEngine, type AnalysisEngine, type EngineLine } from '../ai/usi';
 import { Engine as JsEngine } from '../ai/engine';
 import { winPercent, classify, gameAccuracy, newCard, type Classification } from '../ai/review';
@@ -200,14 +201,19 @@ export function Analysis({ params }: { params: URLSearchParams }) {
     else setMateInfo(`Gave up after ${Math.round(r.nodes / 1000)}k nodes: too complex to prove.`);
   };
 
-  const doImport = () => {
-    const t = importText.trim();
+  const doImport = (text?: string) => {
+    const t = (text ?? importText).trim();
     if (!t) return;
     try {
       let g: Game;
       let nm: [string, string] = ['Sente', 'Gote'];
       let note = '';
-      if (/手|[１-９][一-九]/.test(t)) {
+      if (/^(V2|PI|P[1-9+-]|N[+-]|[+-]\d{4}[A-Z]{2})/m.test(t) && !/手合割|[１-９][一-九]/.test(t)) {
+        const c = parseCsa(t);
+        g = new Game(c.startSfen);
+        c.moves.forEach((m) => g.play(m));
+        nm = [c.sente ?? 'Sente', c.gote ?? 'Gote'];
+      } else if (/手|[１-９][一-九]/.test(t)) {
         const k = parseKif(t);
         g = new Game(k.startSfen);
         k.moves.forEach((m) => g.play(m));
@@ -230,9 +236,29 @@ export function Analysis({ params }: { params: URLSearchParams }) {
       setGame(g); setNames(nm); setPly(g.ply); setReview(null); setReviewing(null); setShowImport(false); setImportText(''); setVersion((v) => v + 1);
       setMsg(`Imported ${g.ply} moves${note}.`);
     } catch {
-      setMsg('Could not read that. Paste a KIF, an SFEN, or USI moves.');
+      setMsg('Could not read that. Paste a KIF, CSA, SFEN, or USI moves.');
     }
   };
+
+  const loadFile = async (f: File) => {
+    const buf = await f.arrayBuffer();
+    let text: string;
+    try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+    catch { text = new TextDecoder('shift_jis').decode(buf); } // most .kif files are Shift_JIS
+    doImport(text);
+  };
+  useEffect(() => {
+    const over = (e: DragEvent) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); };
+    const drop = (e: DragEvent) => {
+      const f = e.dataTransfer?.files?.[0];
+      if (!f) return;
+      e.preventDefault();
+      void loadFile(f);
+    };
+    window.addEventListener('dragover', over);
+    window.addEventListener('drop', drop);
+    return () => { window.removeEventListener('dragover', over); window.removeEventListener('drop', drop); };
+  });
 
   const copy = (text: string, label: string) => {
     navigator.clipboard?.writeText(text).then(() => setMsg(`${label} copied to clipboard.`), () => setMsg(text));
@@ -376,9 +402,12 @@ export function Analysis({ params }: { params: URLSearchParams }) {
         {showImport && (
           <div className="card">
             <h3>Import a game</h3>
-            <p className="muted small">Paste a KIF record (81Dojo, Shogi Wars, Lishogi), an SFEN position, or USI moves.</p>
+            <p className="muted small">Paste a KIF or CSA record (81Dojo, Shogi Wars, Lishogi, Floodgate), an SFEN position, or USI moves. You can also drop a .kif/.csa file anywhere on this page.</p>
             <textarea value={importText} onChange={(e) => setImportText(e.target.value)} rows={6} placeholder={'手合割：平手\n   1 ７六歩(77)\n   2 ３四歩(33)\n…'} />
-            <button className="btn primary" onClick={doImport}>Load</button>
+            <div className="row">
+              <button className="btn primary" onClick={() => doImport()}>Load</button>
+              <label className="btn">📂 Open file<input type="file" accept=".kif,.kifu,.csa,.txt,.ki2" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void loadFile(f); }} /></label>
+            </div>
           </div>
         )}
         {pr.games.length > 0 && (
