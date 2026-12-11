@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Board, type Arrow, type Mark } from '../ui/Board';
 import { hangingPieces } from '../shogi/threats';
+import { pickBookMove } from '../ai/book';
 import { Game, describeResult } from '../shogi/game';
 import { Move, Color, SENTE, GOTE, STARTPOS, isDrop, moveFrom, moveTo, dropType } from '../shogi/position';
 import { usiToMove, parseLegalUsi } from '../shogi/notation';
@@ -237,7 +238,8 @@ function GameView({ opp, level, color, handicap, sfen: customSfen, tc: tcId, onN
     setThinking(true);
     const t0 = Date.now();
     const pos = game.pos.clone();
-    botMove(lvl, pos.toSfen()).then((usi) => {
+    const book = lvl.id >= 3 && lvl.id <= 6 && Math.random() < 0.9 ? pickBookMove(pos.toSfen()) : null;
+    (book ? Promise.resolve<string | null>(book) : botMove(lvl, pos.toSfen())).then((usi) => {
       const wait = Math.max(0, 450 - (Date.now() - t0));
       setTimeout(() => {
         if (cancelled || token !== searchToken.current) return;

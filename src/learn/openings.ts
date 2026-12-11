@@ -163,3 +163,23 @@ export function detectOpening(usi: string[]): { opening: Opening; depth: number 
   }
   return best;
 }
+
+/** Position (board + side + hands, no move number) -> book moves that follow it. */
+let BOOK: Map<string, string[]> | null = null;
+const posKey = (sfen: string) => sfen.split(' ').slice(0, 3).join(' ');
+
+export function bookMoves(sfen: string, build: (moves: string[]) => string[]): string[] {
+  if (!BOOK) {
+    BOOK = new Map();
+    for (const o of OPENINGS) {
+      const sfens = build(o.moves); // sfen before each move
+      o.moves.forEach((mv, i) => {
+        const k = posKey(sfens[i]);
+        const list = BOOK!.get(k) ?? [];
+        if (!list.includes(mv)) list.push(mv);
+        BOOK!.set(k, list);
+      });
+    }
+  }
+  return BOOK.get(posKey(sfen)) ?? [];
+}

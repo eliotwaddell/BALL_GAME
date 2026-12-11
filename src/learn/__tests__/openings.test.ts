@@ -21,3 +21,12 @@ describe('opening book', () => {
     expect(detectOpening(['1g1f'])).toBeNull();
   });
 });
+
+import { pickBookMove } from '../../ai/book';
+import { STARTPOS } from '../../shogi/position';
+describe('book moves', () => {
+  it('knows first moves and stops out of book', () => {
+    expect(['7g7f', '2g2f']).toContain(pickBookMove(STARTPOS));
+    expect(pickBookMove('4k4/9/9/9/9/9/9/9/4K4 b - 1')).toBeNull();
+  });
+});
