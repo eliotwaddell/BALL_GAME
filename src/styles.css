@@ -494,3 +494,6 @@ td.tag-blunder { color: #ff5d5d; } td.tag-mistake { color: #ff9f43; } td.tag-ina
 .guide-table td:nth-child(2) { white-space: nowrap; }
 kbd { font-family: ui-monospace, monospace; font-size: .8em; padding: 0 5px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; background: var(--panel); }
 .shortcuts { margin-top: 6px; }
+.good-text { color: var(--good); }
+.lishogi-import input { flex: 1; min-width: 0; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font: inherit; }
+.lishogi-import .games-list { margin-top: 10px; max-height: 320px; overflow: auto; }

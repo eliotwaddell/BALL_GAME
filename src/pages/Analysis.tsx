@@ -13,6 +13,7 @@ import { winPercent, classify, gameAccuracy, newCard, type Classification } from
 import { progress, settings, addCards } from '../store';
 import { playClack } from '../sound';
 import { navigate } from '../router';
+import { LishogiImport } from '../ui/LishogiImport';
 
 interface ReviewPoint { score: number; mate: number | null; best: string | null }
 
@@ -30,8 +31,11 @@ function loadInitial(params: URLSearchParams): { game: Game; names?: [string, st
   }
   const sfen = params.get('sfen') || STARTPOS;
   const usi = params.get('usi');
+  const c = params.get('color');
+  const userColor: Color | null = c === 'b' ? SENTE : c === 'w' ? 1 : null;
+  const names: [string, string] | undefined = params.get('sente') || params.get('gote') ? [params.get('sente') || 'Sente', params.get('gote') || 'Gote'] : undefined;
   try {
-    return { game: Game.fromUsi(sfen, usi ? usi.split(' ').filter(Boolean) : [], parseLegalUsi), userColor: null };
+    return { game: Game.fromUsi(sfen, usi ? usi.split(' ').filter(Boolean) : [], parseLegalUsi), userColor, names };
   } catch {
     return { game: new Game(), userColor: null };
   }
@@ -423,6 +427,13 @@ export function Analysis({ params }: { params: URLSearchParams }) {
           <button className="btn" onClick={() => navigate(`/play?start=1&vs=cpu&level=5&sfen=${encodeURIComponent(sfen)}&color=${Position.fromSfen(sfen).side === SENTE ? 'b' : 'w'}`)}>☗ Play from here</button>
         </div>
         {msg && <div className="muted small toast" onClick={() => setMsg('')}>{msg}</div>}
+        {showImport && (
+          <div className="card">
+            <h3>Your Lishogi games</h3>
+            <p className="muted small">Fetch your recent public games and get a full engine review.</p>
+            <LishogiImport />
+          </div>
+        )}
         {showImport && (
           <div className="card">
             <h3>Import a game</h3>
