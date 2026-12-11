@@ -98,7 +98,7 @@ export function Editor({ params }: { params: URLSearchParams }) {
       const p = Position.fromSfen(sfen);
       const labels: string[] = [];
       for (const u of r.line) { const m = parseLegalUsi(p, u); if (m === null) break; labels.push(moveToWestern(p, m)); p.makeMove(m); }
-      setSolving(`Mate in ${Math.ceil(r.line.length / 2)} (${Math.round(r.nodes / 1000)}k nodes): ${labels.join('  ')}`);
+      setSolving(`${r.line.length}-move mate (${Math.round(r.nodes / 1000)}k nodes): ${labels.join('  ')}`);
       setSolution(r.line);
     } else if (r.status === 'nomate') setSolving('No forced mate: the attacker runs out of checks.');
     else setSolving(`Undecided after ${Math.round(r.nodes / 1000)}k nodes.`);

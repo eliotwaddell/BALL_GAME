@@ -210,7 +210,7 @@ export function Analysis({ params }: { params: URLSearchParams }) {
         labels.push(st.notation === 'japanese' ? moveToJapanese(p, m, prev) : moveToWestern(p, m));
         p.makeMove(m); prev = m;
       }
-      setMateInfo(`Mate in ${Math.ceil(r.line.length / 2)}: ${labels.join('  ')}`);
+      setMateInfo(`${r.line.length}-move mate: ${labels.join('  ')}`);
     } else if (r.status === 'nomate') setMateInfo('No forced mate (checking every move) from here.');
     else setMateInfo(`Gave up after ${Math.round(r.nodes / 1000)}k nodes: too complex to prove.`);
   };

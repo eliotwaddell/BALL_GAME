@@ -110,7 +110,7 @@ describe('usi', () => {
     ];
     expect(sampleLine(lines, 0, 0)!.pv[0]).toBe('a');
     let b = 0;
-    for (let i = 0; i < 2000; i++) if (sampleLine(lines, 0, 100, Math.random)!.pv[0] === 'b') b++;
+    for (let i = 0; i < 2000; i++) if (sampleLine(lines, 0, 2, Math.random)!.pv[0] === 'b') b++;
     expect(b).toBeGreaterThan(5); expect(b).toBeLessThan(150);
     expect(sampleLine(lines, 1, 0)!.pv[0]).toBe('b'); // gote prefers sente-negative
   });

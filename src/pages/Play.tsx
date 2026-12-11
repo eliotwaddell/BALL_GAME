@@ -7,6 +7,7 @@ import { Move, Color, SENTE, GOTE, STARTPOS, isDrop, moveFrom, moveTo, dropType 
 import { usiToMove, parseLegalUsi } from '../shogi/notation';
 import { BOTS, botMove, stopJsBot, expected, ratingToRank } from '../ai/bots';
 import { getStrongEngine } from '../ai/usi';
+import { winPercent } from '../ai/review';
 import { MoveList } from '../ui/MoveList';
 import { settings, saveGame, progress } from '../store';
 import { playClack } from '../sound';
@@ -129,7 +130,6 @@ function RatingNote({ onPick }: { onPick: (l: number) => void }) {
 
 interface Warning { text: string; threat: Arrow | null; better: Arrow | null }
 
-const clamp = (x: number) => Math.max(-3000, Math.min(3000, x));
 
 interface CoachEval { scoreSente: number; mate: number | null; bestUsi: string | null; pv: string[] }
 /** Quick evaluation for the coach / hints, using the strongest engine available. */
@@ -276,16 +276,17 @@ function GameView({ opp, level, color, handicap, sfen: customSfen, tc: tcId, onN
     const b = await pre;
     const a = await coachEval(game.pos.toSfen());
     const sign = userColor === SENTE ? 1 : -1;
-    const loss = clamp(b.scoreSente * sign) - clamp(a.scoreSente * sign);
-    const stillOk = clamp(b.scoreSente * sign) > -1500;
+    const wb = winPercent(b.scoreSente, b.mate, userColor);
+    const wa = winPercent(a.scoreSente, a.mate, userColor);
     setCoachPending(false);
-    if (loss >= 280 && stillOk) {
+    // warn when the move throws away a real chunk of winning chances, unless the game was already lost
+    if (wb - wa >= 15 && wb >= 15) {
       setThinking(false);
       const matedSoon = a.mate !== null && a.mate * sign < 0;
       setWarning({
         text: matedSoon
-          ? `Careful! After this move your opponent has a forced checkmate in ${Math.abs(a.mate!)}.`
-          : `Careful! This move loses about ${Math.round(loss / 100)} pawn${Math.round(loss / 100) === 1 ? '' : 's'} of value. Red shows the threat, green a better idea.`,
+          ? `Careful! After this move your opponent has a forced checkmate (${Math.abs(a.mate!)} moves). Red shows how it starts.`
+          : `Careful! This move drops your winning chances from ${Math.round(wb)}% to ${Math.round(wa)}%. Red shows the threat, green a better idea.`,
         threat: toArrow(a.pv[0], 'red'),
         better: toArrow(b.bestUsi, 'green'),
       });
