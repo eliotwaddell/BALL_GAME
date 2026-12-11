@@ -24,6 +24,8 @@ interface Props {
   showHands?: boolean;
   overlay?: ReactNode;
   coords?: boolean;
+  /** Editor mode: raw square clicks (button 0 = left, 2 = right) instead of moves. */
+  onSquareClick?: (sq: number, button: number) => void;
 }
 
 type Sel = { kind: 'sq'; sq: number } | { kind: 'hand'; t: number };
@@ -34,7 +36,7 @@ const RANK_KANJI = '一二三四五六七八九';
 
 export function Board({
   sfen, orientation = SENTE, movable = 'none', onMove, lastMove, marks, arrows, allow,
-  showHands = true, overlay, coords = true,
+  showHands = true, overlay, coords = true, onSquareClick,
 }: Props) {
   const st = settings.use();
   const pos = useMemo(() => Position.fromSfen(sfen), [sfen]);
@@ -119,6 +121,7 @@ export function Board({
   }, [drag !== null, targets]);
 
   const onSquareDown = (e: React.PointerEvent, sq: number) => {
+    if (onSquareClick) { e.preventDefault(); onSquareClick(sq, e.button); return; }
     if (promo) return;
     if (e.button !== 0) return;
     if (targets.has(sq) && !(ownsPiece(sq))) { e.preventDefault(); tryMove(sq); return; }
@@ -157,7 +160,8 @@ export function Board({
     if (isTarget && st.showLegal) cls.push(p ? 'target-cap' : 'target');
     if (isTarget) cls.push('droppable');
     squares.push(
-      <div key={sq} className={cls.join(' ')} data-sq={sq} onPointerDown={(e) => onSquareDown(e, sq)}>
+      <div key={sq} className={cls.join(' ')} data-sq={sq} onPointerDown={(e) => onSquareDown(e, sq)}
+        onContextMenu={onSquareClick ? (e) => e.preventDefault() : undefined}>
         {mark === 'star' && !p && <span className="star">★</span>}
         {p !== 0 && (
           <div className="pc" style={{ opacity: hidden ? 0.25 : 1 }}>

@@ -44,6 +44,16 @@ export class Engine {
     });
   }
 
+  /** Proof-number tsume search (df-pn). */
+  dfpn(sfen: string, maxNodes = 400_000): Promise<{ status: 'mate' | 'nomate' | 'unknown'; line: string[]; nodes: number }> {
+    const id = this.nextId++;
+    return new Promise((resolve) => {
+      this.pending.set(id, { resolve });
+      const req: EngineRequest = { id, cmd: 'dfpn', sfen, maxNodes };
+      this.w.postMessage(req);
+    });
+  }
+
   /** Abort everything in flight. Pending promises never resolve. */
   stop() {
     this.worker?.terminate();

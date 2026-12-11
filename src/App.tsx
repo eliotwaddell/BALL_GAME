@@ -7,6 +7,7 @@ import { Lesson } from './pages/Lesson';
 import { Puzzles } from './pages/Puzzles';
 import { Analysis } from './pages/Analysis';
 import { SettingsPanel } from './pages/Settings';
+import { Editor } from './pages/Editor';
 
 const NAV = [
   ['/', 'Home', '⌂'],
@@ -26,6 +27,7 @@ export function App() {
   else if (section === '/play') page = <Play key={params.toString()} params={params} />;
   else if (section === "/puzzles") page = <Puzzles key={params.toString()} />;
   else if (section === '/analysis') page = <Analysis key={params.toString()} params={params} />;
+  else if (section === '/editor') page = <Editor key={params.toString()} params={params} />;
   else page = <Home />;
   return (
     <div className="app">
@@ -33,7 +35,7 @@ export function App() {
         <a className="logo" href="#/"><span className="logo-koma">将</span>shogi<span className="dot">.moe</span></a>
         <nav className="nav">
           {NAV.map(([href, label, icon]) => (
-            <a key={href} href={'#' + href} className={section === href ? 'active' : ''}>
+            <a key={href} href={'#' + href} className={section === href || (href === '/analysis' && section === '/editor') ? 'active' : ''}>
               <span className="nav-icon">{icon}</span><span className="nav-label">{label}</span>
             </a>
           ))}

@@ -7,6 +7,8 @@ import { TsumeSolver } from '../shogi/tsume';
 import { progress, settings } from '../store';
 import { playClack } from '../sound';
 import { moveToJapanese } from '../shogi/notation';
+import { PuzzleRush } from './PuzzleRush';
+import { MistakeTrainer } from './MistakeTrainer';
 
 export interface Puzzle { id: string; sfen: string; mateIn: number; solution: string; rating: number; tags: string[] }
 export const PUZZLES = puzzlesData as Puzzle[];
@@ -32,7 +34,7 @@ const expected = (r: number, p: number) => 1 / (1 + Math.pow(10, (p - r) / 400))
 
 type State = 'play' | 'reply' | 'solved' | 'failed';
 
-export function Puzzles() {
+export function TsumeMode() {
   const pr = progress.use();
   const st = settings.use();
   const [filter, setFilter] = useState(0);
@@ -184,6 +186,26 @@ export function Puzzles() {
           <p className="muted small">{PUZZLES.length} puzzles, every one computer-verified to have a single correct first move.</p>
         </div>
       </aside>
+    </div>
+  );
+}
+
+type Mode = 'tsume' | 'rush' | 'mistakes';
+
+export function Puzzles() {
+  const pr = progress.use();
+  const [mode, setMode] = useState<Mode>(() => (new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('mode') as Mode) || 'tsume');
+  const due = pr.deck.filter((c) => c.due <= Date.now()).length;
+  return (
+    <div>
+      <div className="mode-tabs">
+        <button className={mode === 'tsume' ? 'on' : ''} onClick={() => setMode('tsume')}>✦ Tsume</button>
+        <button className={mode === 'rush' ? 'on' : ''} onClick={() => setMode('rush')}>⚡ Puzzle Rush</button>
+        <button className={mode === 'mistakes' ? 'on' : ''} onClick={() => setMode('mistakes')}>↻ My mistakes{due > 0 && <span className="badge">{due}</span>}</button>
+      </div>
+      {mode === 'tsume' && <TsumeMode />}
+      {mode === 'rush' && <PuzzleRush />}
+      {mode === 'mistakes' && <MistakeTrainer />}
     </div>
   );
 }

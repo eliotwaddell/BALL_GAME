@@ -1,9 +1,36 @@
-import { settings, type PieceStyle } from '../store';
+import { useEffect } from 'react';
+import { settings, type PieceStyle, type UiTheme, type BoardTheme, type PieceSkin } from '../store';
 import { PieceSvg } from '../ui/Piece';
-import { R, B, G } from '../shogi/position';
+import { R, B, G, K } from '../shogi/position';
+
+const UI_THEMES: [UiTheme, string, string[]][] = [
+  ['auto', 'Auto', ['#17141f', '#f6f3ee']],
+  ['night', 'Night', ['#17141f', '#ff7aa2']],
+  ['day', 'Day', ['#f6f3ee', '#e0457b']],
+  ['sakura', 'Sakura', ['#fff1f4', '#ff5d8f']],
+  ['matcha', 'Matcha', ['#121a15', '#9ccc65']],
+  ['ocean', 'Ocean', ['#0d1726', '#4fc3f7']],
+  ['sumi', 'Sumi ink', ['#0b0b0c', '#e8e8e8']],
+];
+const BOARDS: [BoardTheme, string, string][] = [
+  ['kaya', 'Kaya', 'radial-gradient(ellipse at 30% 20%, #f1cf8f, #e8c17d 55%, #dcae62)'],
+  ['hinoki', 'Hinoki', 'linear-gradient(160deg, #fbecc8, #e9cc90)'],
+  ['walnut', 'Walnut', 'linear-gradient(160deg, #8a5a36, #5a371f)'],
+  ['paper', 'Tsume book', '#fbfaf6'],
+  ['ice', 'Ice', 'linear-gradient(160deg, #e7f1fb, #c9def3)'],
+  ['green', 'Felt', 'linear-gradient(160deg, #a9c97f, #86ad5a)'],
+  ['midnight', 'Midnight', 'radial-gradient(ellipse at 30% 20%, #2b2240, #1b1528 70%)'],
+];
+const SKINS: [PieceSkin, string][] = [['classic', 'Classic'], ['ivory', 'Ivory'], ['dark', 'Kuro'], ['sakura', 'Sakura'], ['jade', 'Jade']];
 
 export function SettingsPanel({ onClose }: { onClose: () => void }) {
   const s = settings.use();
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('hashchange', onClose);
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('hashchange', onClose); };
+  }, [onClose]);
   const styles: [PieceStyle, string, string][] = [
     ['guided', 'Guided', 'Kanji + movement dots + letter. Best while learning.'],
     ['western', 'Western', 'Big letters + movement dots. No kanji at all.'],
@@ -11,8 +38,41 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
   ];
   return (
     <div className="modal-bg" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
+      <div className="modal settings-modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-head"><h2>Settings</h2><button className="icon-btn" onClick={onClose}>✕</button></div>
+
+        <h3>Theme</h3>
+        <div className="swatches">
+          {UI_THEMES.map(([id, name, [bg, acc]]) => (
+            <button key={id} className={`swatch ${s.theme === id ? 'on' : ''}`} onClick={() => settings.set({ theme: id })}>
+              <span className="swatch-chip" style={{ background: id === 'auto' ? `linear-gradient(135deg, ${bg} 50%, ${acc} 50%)` : bg }}>
+                {id !== 'auto' && <i style={{ background: acc }} />}
+              </span>
+              <small>{name}</small>
+            </button>
+          ))}
+        </div>
+
+        <h3>Board</h3>
+        <div className="swatches">
+          {BOARDS.map(([id, name, bg]) => (
+            <button key={id} className={`swatch ${s.boardTheme === id ? 'on' : ''}`} onClick={() => settings.set({ boardTheme: id })}>
+              <span className="swatch-chip board-chip" style={{ background: bg }} />
+              <small>{name}</small>
+            </button>
+          ))}
+        </div>
+
+        <h3>Piece colours</h3>
+        <div className="swatches">
+          {SKINS.map(([id, name]) => (
+            <button key={id} className={`swatch ${s.pieceSkin === id ? 'on' : ''}`} onClick={() => settings.set({ pieceSkin: id })}>
+              <span className="swatch-piece" data-pieces={id}><PieceSvg type={K} gote={false} style="classic" size={34} /></span>
+              <small>{name}</small>
+            </button>
+          ))}
+        </div>
+
         <h3>Piece style</h3>
         <div className="style-choices">
           {styles.map(([id, name, desc]) => (
@@ -33,6 +93,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
         <label className="toggle"><input type="checkbox" checked={s.showLegal} onChange={(e) => settings.set({ showLegal: e.target.checked })} /> Show legal moves</label>
         <label className="toggle"><input type="checkbox" checked={s.coach} onChange={(e) => settings.set({ coach: e.target.checked })} /> Coach: warn me before I blunder (vs computer)</label>
         <label className="toggle"><input type="checkbox" checked={s.sound} onChange={(e) => settings.set({ sound: e.target.checked })} /> Sound</label>
+        <label className="toggle"><input type="checkbox" checked={s.haptics} onChange={(e) => settings.set({ haptics: e.target.checked })} /> Vibration on moves (phones)</label>
       </div>
     </div>
   );

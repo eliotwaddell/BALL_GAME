@@ -3,10 +3,12 @@ import { Position } from '../shogi/position';
 import { Searcher, type SearchOptions } from './search';
 import { TsumeSolver } from '../shogi/tsume';
 import { moveToUsi } from '../shogi/notation';
+import { solveTsume } from '../shogi/dfpn';
 
 export type EngineRequest =
   | { id: number; cmd: 'search'; sfen: string; moves?: string[]; opts: Omit<SearchOptions, 'onInfo'>; streamInfo?: boolean }
-  | { id: number; cmd: 'tsume'; sfen: string; maxN: number };
+  | { id: number; cmd: 'tsume'; sfen: string; maxN: number }
+  | { id: number; cmd: 'dfpn'; sfen: string; maxNodes: number };
 
 const searcher = new Searcher();
 
@@ -29,5 +31,8 @@ self.onmessage = (e: MessageEvent<EngineRequest>) => {
       if (len) moves = solver.winningMoves(pos, len).map(moveToUsi);
     } catch { /* limit */ }
     postMessage({ id: req.id, type: 'done', result: { len, moves } });
+  } else if (req.cmd === 'dfpn') {
+    const r = solveTsume(Position.fromSfen(req.sfen), req.maxNodes);
+    postMessage({ id: req.id, type: 'done', result: { status: r.status, line: r.line.map(moveToUsi), nodes: r.nodes } });
   }
 };

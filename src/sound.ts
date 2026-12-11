@@ -4,7 +4,11 @@ let ctx: AudioContext | null = null;
 
 /** Synthesised wooden "clack" so we ship no audio assets. */
 export function playClack(kind: 'move' | 'capture' | 'check' | 'good' | 'bad' = 'move') {
-  if (!settings.get().sound) return;
+  const st = settings.get();
+  if (st.haptics && typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+    try { navigator.vibrate(kind === 'capture' ? 22 : kind === 'check' ? [12, 40, 12] : kind === 'bad' ? [30, 50, 30] : 10); } catch { /* ignore */ }
+  }
+  if (!st.sound) return;
   try {
     ctx ??= new AudioContext();
     const t = ctx.currentTime;

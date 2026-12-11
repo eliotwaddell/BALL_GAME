@@ -23,11 +23,12 @@ export const HANDICAPS: { id: string; name: string; sfen: string; note: string }
 type Opp = 'cpu' | 'local';
 
 export function Play({ params }: { params: URLSearchParams }) {
-  const [setup, setSetup] = useState<null | { opp: Opp; level: number; color: Color; handicap: string; giver: 'cpu' | 'me' }>(() => {
+  const [setup, setSetup] = useState<null | { opp: Opp; level: number; color: Color; handicap: string; giver: 'cpu' | 'me'; sfen?: string }>(() => {
     if (params.get('start')) {
       return {
         opp: (params.get('vs') as Opp) ?? 'cpu', level: +(params.get('level') ?? 1),
         color: params.get('color') === 'w' ? GOTE : SENTE, handicap: params.get('h') ?? 'even', giver: 'cpu',
+        sfen: params.get('sfen') ?? undefined,
       };
     }
     return null;
@@ -119,9 +120,9 @@ const toArrow = (usi: string | null | undefined, color: Arrow['color']): Arrow |
   return isDrop(m) ? { from: -1, to: moveTo(m), color, dropType: dropType(m) } : { from: moveFrom(m), to: moveTo(m), color };
 };
 
-function GameView({ opp, level, color, handicap, onNew }: { opp: Opp; level: number; color: Color; handicap: string; giver: 'cpu' | 'me'; onNew: () => void }) {
+function GameView({ opp, level, color, handicap, sfen: customSfen, onNew }: { opp: Opp; level: number; color: Color; handicap: string; giver: 'cpu' | 'me'; sfen?: string; onNew: () => void }) {
   const st = settings.use();
-  const startSfen = HANDICAPS.find((h) => h.id === handicap)?.sfen ?? STARTPOS;
+  const startSfen = customSfen ?? HANDICAPS.find((h) => h.id === handicap)?.sfen ?? STARTPOS;
   const gameRef = useRef(new Game(startSfen));
   const game = gameRef.current;
   const [, setVersion] = useState(0);

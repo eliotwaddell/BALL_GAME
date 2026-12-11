@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import type { Card } from './ai/review';
 
 /** Tiny localStorage-backed store with React subscription. */
 export function createStore<T>(key: string, initial: T) {
@@ -24,7 +25,15 @@ export function createStore<T>(key: string, initial: T) {
 export type PieceStyle = 'classic' | 'guided' | 'western';
 export type NotationStyle = 'western' | 'japanese';
 
+export type UiTheme = 'auto' | 'night' | 'day' | 'sakura' | 'matcha' | 'sumi' | 'ocean';
+export type BoardTheme = 'kaya' | 'hinoki' | 'walnut' | 'paper' | 'ice' | 'green' | 'midnight';
+export type PieceSkin = 'classic' | 'ivory' | 'dark' | 'sakura' | 'jade';
+
 export const settings = createStore('settings', {
+  theme: 'auto' as UiTheme,
+  boardTheme: 'kaya' as BoardTheme,
+  pieceSkin: 'classic' as PieceSkin,
+  haptics: true,
   pieceStyle: 'guided' as PieceStyle,
   notation: 'western' as NotationStyle,
   sound: true,
@@ -53,7 +62,21 @@ export const progress = createStore('progress', {
   bestStreak: 0,
   games: [] as SavedGame[],
   stats: { wins: 0, losses: 0, draws: 0 },
+  rushBest: 0,
+  /** Spaced-repetition deck built from mistakes found in game reviews. */
+  deck: [] as Card[],
 });
+
+export function addCards(cards: Card[]): number {
+  let added = 0;
+  progress.set((p) => {
+    const have = new Set(p.deck.map((c) => c.id));
+    const fresh = cards.filter((c) => !have.has(c.id));
+    added = fresh.length;
+    return { deck: [...p.deck, ...fresh] };
+  });
+  return added;
+}
 
 export function saveGame(g: SavedGame) {
   progress.set((p) => {
@@ -66,4 +89,22 @@ export function saveGame(g: SavedGame) {
     }
     return { games, stats };
   });
+}
+
+/** Apply theme attributes to <html>; call once at startup. */
+export function applyTheme() {
+  const apply = () => {
+    const s = settings.get();
+    const dark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? true;
+    const theme = s.theme === 'auto' ? (dark ? 'night' : 'day') : s.theme;
+    const el = document.documentElement;
+    el.dataset.theme = theme;
+    el.dataset.board = s.boardTheme;
+    el.dataset.pieces = s.pieceSkin;
+    const bg = getComputedStyle(el).getPropertyValue('--bg').trim();
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg || '#17141f');
+  };
+  apply();
+  settings.subscribe(apply);
+  window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', apply);
 }

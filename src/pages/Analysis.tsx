@@ -5,38 +5,37 @@ import { Game } from '../shogi/game';
 import { Position, Move, Color, SENTE, STARTPOS, isDrop, moveFrom, moveTo, dropType } from '../shogi/position';
 import { usiToMove, parseLegalUsi, moveToWestern, moveToJapanese } from '../shogi/notation';
 import { parseKif, toKif } from '../shogi/kif';
-import { Engine } from '../ai/engine';
-import type { SearchInfo } from '../ai/search';
-import { progress, settings } from '../store';
+import { getStrongEngine, type AnalysisEngine, type EngineLine } from '../ai/usi';
+import { Engine as JsEngine } from '../ai/engine';
+import { winPercent, classify, gameAccuracy, newCard, type Classification } from '../ai/review';
+import { progress, settings, addCards } from '../store';
 import { playClack } from '../sound';
 import { navigate } from '../router';
 
-interface ReviewPoint { score: number; best: string | null; mate: number | null }
+interface ReviewPoint { score: number; mate: number | null; best: string | null }
 
-const fmtScore = (cp: number, mate: number | null) => {
-  if (mate !== null) return mate === 0 ? '#' : `${mate > 0 ? '+' : '-'}M${Math.abs(mate)}`;
+export const fmtScore = (cp: number, mate: number | null) => {
+  if (mate !== null) return `${mate > 0 ? '+' : '-'}M${Math.abs(mate)}`;
   return `${cp >= 0 ? '+' : ''}${(cp / 100).toFixed(2)}`;
 };
-/** Map centipawns to 0..1 for the eval bar (sente share). */
-const barFrac = (cp: number, mate: number | null) => {
-  if (mate !== null) return mate > 0 ? 1 : mate < 0 ? 0 : cp > 0 ? 1 : 0;
-  return 1 / (1 + Math.exp(-cp / 600));
-};
+const senteFrac = (cp: number, mate: number | null) => winPercent(cp, mate, 0) / 100;
 
-function loadInitial(params: URLSearchParams): { game: Game; names?: [string, string] } {
+function loadInitial(params: URLSearchParams): { game: Game; names?: [string, string]; userColor: Color | null; gameId?: string } {
   const id = params.get('game');
   if (id) {
     const g = progress.get().games.find((x) => x.id === id);
-    if (g) return { game: Game.fromUsi(g.startSfen, g.moves, parseLegalUsi), names: [g.sente, g.gote] };
+    if (g) return { game: Game.fromUsi(g.startSfen, g.moves, parseLegalUsi), names: [g.sente, g.gote], userColor: g.userColor, gameId: g.id };
   }
   const sfen = params.get('sfen') || STARTPOS;
   const usi = params.get('usi');
   try {
-    return { game: Game.fromUsi(sfen, usi ? usi.split(' ').filter(Boolean) : [], parseLegalUsi) };
+    return { game: Game.fromUsi(sfen, usi ? usi.split(' ').filter(Boolean) : [], parseLegalUsi), userColor: null };
   } catch {
-    return { game: new Game() };
+    return { game: new Game(), userColor: null };
   }
 }
+
+const LINE_COLORS: Arrow['color'][] = ['blue', 'green', 'pink'];
 
 export function Analysis({ params }: { params: URLSearchParams }) {
   const st = settings.use();
@@ -46,19 +45,24 @@ export function Analysis({ params }: { params: URLSearchParams }) {
   const [names, setNames] = useState<[string, string]>(init.names ?? ['Sente', 'Gote']);
   const [ply, setPly] = useState(init.game.ply);
   const [version, setVersion] = useState(0);
-  const [orientation, setOrientation] = useState<Color>(SENTE);
+  const [orientation, setOrientation] = useState<Color>(init.userColor ?? SENTE);
   const [engineOn, setEngineOn] = useState(false);
-  const [info, setInfo] = useState<SearchInfo | null>(null);
+  const [multipv, setMultipv] = useState(2);
+  const [lines, setLines] = useState<EngineLine[]>([]);
+  const [eng, setEng] = useState<AnalysisEngine | null>(null);
   const [review, setReview] = useState<(ReviewPoint | null)[] | null>(null);
   const [reviewing, setReviewing] = useState<number | null>(null);
+  const [mateInfo, setMateInfo] = useState<string | null>(null);
   const [importText, setImportText] = useState('');
   const [showImport, setShowImport] = useState(false);
   const [msg, setMsg] = useState('');
-  const engine = useMemo(() => new Engine(), []);
-  const reviewEngine = useMemo(() => new Engine(), []);
   const reviewRun = useRef(0);
+  const dfpnWorker = useMemo(() => new JsEngine(), []);
 
-  useEffect(() => () => { engine.stop(); reviewEngine.stop(); }, [engine, reviewEngine]);
+  useEffect(() => {
+    getStrongEngine().then(setEng);
+    return () => { reviewRun.current++; dfpnWorker.stop(); getStrongEngine().then((e) => e.stop()); };
+  }, [dfpnWorker]);
 
   const sfens = useMemo(() => {
     const p = Position.fromSfen(game.startSfen);
@@ -69,31 +73,33 @@ export function Analysis({ params }: { params: URLSearchParams }) {
   }, [game, version]);
   const sfen = sfens[Math.min(ply, sfens.length - 1)];
   const lastMove = ply > 0 ? game.records[ply - 1].move : null;
+  const startSide = useMemo(() => Position.fromSfen(game.startSfen).side, [game]);
 
   // live engine
   useEffect(() => {
-    engine.stop();
-    setInfo(null);
-    if (!engineOn) return;
+    setLines([]);
+    setMateInfo(null);
+    if (!engineOn || !eng || reviewing !== null) return;
     let live = true;
-    engine.search(sfen, { timeMs: 15000 }, (i) => { if (live) setInfo(i); });
-    return () => { live = false; engine.stop(); };
-  }, [sfen, engineOn, engine]);
+    eng.analyze(sfen, { infinite: true, multipv }, (ls) => { if (live) setLines(ls); });
+    return () => { live = false; eng.stop(); };
+  }, [sfen, engineOn, eng, multipv, reviewing]);
 
-  // auto-start review
   useEffect(() => {
-    if (params.get('review')) runReview();
+    if (params.get('review') && eng) runReview();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [eng]);
 
-  // keyboard navigation
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement)?.tagName === 'TEXTAREA') return;
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === 'TEXTAREA' || tag === 'INPUT') return;
       if (e.key === 'ArrowLeft') setPly((p) => Math.max(0, p - 1));
       else if (e.key === 'ArrowRight') setPly((p) => Math.min(game.ply, p + 1));
-      else if (e.key === 'Home') setPly(0);
-      else if (e.key === 'End') setPly(game.ply);
+      else if (e.key === 'Home' || e.key === 'ArrowUp') setPly(0);
+      else if (e.key === 'End' || e.key === 'ArrowDown') setPly(game.ply);
+      else if (e.key === 'f') setOrientation((o) => (o ^ 1) as Color);
+      else if (e.key === 'e') setEngineOn((x) => !x);
       else return;
       e.preventDefault();
     };
@@ -104,7 +110,6 @@ export function Analysis({ params }: { params: URLSearchParams }) {
   const onMove = (m: Move) => {
     const cap = !isDrop(m) && Position.fromSfen(sfen).board[moveTo(m)] !== 0;
     if (ply < game.ply && game.records[ply].move === m) { setPly(ply + 1); playClack(cap ? 'capture' : 'move'); return; }
-    // branch: truncate and play the new move
     while (game.ply > ply) game.undo();
     game.play(m);
     playClack(cap ? 'capture' : 'move');
@@ -114,8 +119,9 @@ export function Analysis({ params }: { params: URLSearchParams }) {
   };
 
   const runReview = async () => {
+    const e = eng ?? (await getStrongEngine());
     const run = ++reviewRun.current;
-    reviewEngine.stop();
+    e.stop();
     const points: (ReviewPoint | null)[] = Array(sfens.length).fill(null);
     setReview(points.slice());
     for (let i = 0; i < sfens.length; i++) {
@@ -123,40 +129,75 @@ export function Analysis({ params }: { params: URLSearchParams }) {
       setReviewing(i);
       const p = Position.fromSfen(sfens[i]);
       if (!p.hasLegalMove()) {
-        points[i] = { score: p.side === SENTE ? -30000 : 30000, best: null, mate: 0 };
+        points[i] = { score: p.side === SENTE ? -30000 : 30000, mate: p.side === SENTE ? -1 : 1, best: null };
       } else {
-        const r = await reviewEngine.search(sfens[i], { timeMs: 450 });
-        points[i] = { score: r.scoreSente, best: r.bestUsi, mate: r.mate };
+        const r = await e.analyze(sfens[i], e.strong ? { nodes: 250_000 } : { movetime: 450 });
+        const l = r.lines[0];
+        points[i] = { score: l?.scoreSente ?? 0, mate: l?.mate ?? null, best: r.bestUsi ?? l?.pv[0] ?? null };
       }
       setReview(points.slice());
     }
-    setReviewing(null);
+    if (reviewRun.current === run) setReviewing(null);
   };
 
-  const tags: MoveTag[] = useMemo(() => {
-    if (!review) return [];
-    const startSide = Position.fromSfen(game.startSfen).side;
-    return game.records.map((r, i) => {
+  /** Per-move classification and win% drop, from the mover's point of view. */
+  const analysis = useMemo(() => {
+    const tags: MoveTag[] = [];
+    const cls: (Classification | undefined)[] = [];
+    const drops: number[][] = [[], []];
+    if (!review) return { tags, cls, drops };
+    game.records.forEach((r, i) => {
       const a = review[i], b = review[i + 1];
-      if (!a || !b) return undefined;
-      const mover = (startSide + i) % 2;
-      const sign = mover === SENTE ? 1 : -1;
-      const clamp = (x: number) => Math.max(-2500, Math.min(2500, x));
-      const loss = clamp(a.score * sign) - clamp(b.score * sign);
-      if (a.best === r.usi) return 'best';
-      if (loss >= 400) return 'blunder';
-      if (loss >= 180) return 'mistake';
-      if (loss >= 80) return 'inaccuracy';
-      return undefined;
+      if (!a || !b) { tags.push(undefined); cls.push(undefined); return; }
+      const mover = ((startSide + i) % 2) as 0 | 1;
+      const drop = winPercent(a.score, a.mate, mover) - winPercent(b.score, b.mate, mover);
+      const c = classify(drop, a.best === r.usi);
+      drops[mover].push(Math.max(0, drop));
+      cls.push(c);
+      tags.push(c === 'good' ? undefined : c);
     });
-  }, [review, game, version]);
+    return { tags, cls, drops };
+  }, [review, game, version, startSide]);
 
   const summary = useMemo(() => {
-    const out = [{ blunder: 0, mistake: 0, inaccuracy: 0, best: 0 }, { blunder: 0, mistake: 0, inaccuracy: 0, best: 0 }];
-    const startSide = Position.fromSfen(game.startSfen).side;
-    tags.forEach((t, i) => { if (t) out[(startSide + i) % 2][t]++; });
+    const out = [0, 1].map(() => ({ best: 0, inaccuracy: 0, mistake: 0, blunder: 0 }));
+    analysis.cls.forEach((c, i) => { if (c && c !== 'good') out[(startSide + i) % 2][c]++; });
     return out;
-  }, [tags, game]);
+  }, [analysis, startSide]);
+
+  const trainSide = (side: Color) => {
+    if (!review) return;
+    const cards = game.records.flatMap((r, i) => {
+      const c = analysis.cls[i];
+      if ((startSide + i) % 2 !== side || (c !== 'mistake' && c !== 'blunder')) return [];
+      const a = review[i];
+      if (!a?.best) return [];
+      return [newCard({
+        id: `${sfens[i]}|${r.usi}`, sfen: sfens[i], played: r.usi, best: a.best,
+        bestScore: side === SENTE ? a.score : -a.score, side: side as 0 | 1, gameId: init.gameId,
+      })];
+    });
+    const n = addCards(cards);
+    setMsg(n ? `Added ${n} position${n > 1 ? 's' : ''} to your Mistake Trainer (Puzzles → My mistakes).` : 'No new mistakes to add.');
+  };
+
+  const findMate = async () => {
+    setMateInfo('Searching for a forced mate…');
+    const r = await dfpnWorker.dfpn(sfen, 600_000);
+    if (r.status === 'mate') {
+      const p = Position.fromSfen(sfen);
+      const labels: string[] = [];
+      let prev: Move | null = lastMove;
+      for (const u of r.line) {
+        const m = parseLegalUsi(p, u);
+        if (m === null) break;
+        labels.push(st.notation === 'japanese' ? moveToJapanese(p, m, prev) : moveToWestern(p, m));
+        p.makeMove(m); prev = m;
+      }
+      setMateInfo(`Mate in ${Math.ceil(r.line.length / 2)}: ${labels.join('  ')}`);
+    } else if (r.status === 'nomate') setMateInfo('No forced mate (checking every move) from here.');
+    else setMateInfo(`Gave up after ${Math.round(r.nodes / 1000)}k nodes: too complex to prove.`);
+  };
 
   const doImport = () => {
     const t = importText.trim();
@@ -164,6 +205,7 @@ export function Analysis({ params }: { params: URLSearchParams }) {
     try {
       let g: Game;
       let nm: [string, string] = ['Sente', 'Gote'];
+      let note = '';
       if (/手|[１-９][一-九]/.test(t)) {
         const k = parseKif(t);
         g = new Game(k.startSfen);
@@ -171,26 +213,22 @@ export function Analysis({ params }: { params: URLSearchParams }) {
         nm = [k.sente ?? 'Sente', k.gote ?? 'Gote'];
         if (!k.moves.length) throw new Error('No moves found in KIF');
       } else {
-        // "position sfen ... moves ..." / "position startpos moves ..." / bare SFEN / bare USI moves
         let s = t.replace(/^position\s+/, '');
         let start = STARTPOS;
-        let moves: string[] = [];
         if (s.startsWith('startpos')) s = s.slice(8).trim();
         else if (s.startsWith('sfen ') || /^[1-9lnsgkrbpLNSGKRBP+/]+ [bw] /.test(s)) {
-          s = s.replace(/^sfen\s+/, '');
-          const parts = s.split(/\s+/);
+          const parts = s.replace(/^sfen\s+/, '').split(/\s+/);
           start = parts.slice(0, 4).join(' ');
           s = parts.slice(4).join(' ');
         }
-        s = s.replace(/^moves\s*/, '');
-        moves = s.split(/\s+/).filter(Boolean);
+        const moves = s.replace(/^moves\s*/, '').split(/\s+/).filter(Boolean);
         g = Game.fromUsi(start, moves, parseLegalUsi);
-        if (g.ply !== moves.length) setMsg(`Imported ${g.ply} of ${moves.length} moves (stopped at an illegal move).`);
+        if (g.ply !== moves.length) note = ` (stopped at an illegal move after ${g.ply} of ${moves.length})`;
       }
-      engine.stop(); reviewRun.current++;
-      setGame(g); setNames(nm); setPly(g.ply); setReview(null); setShowImport(false); setImportText(''); setVersion((v) => v + 1);
-      if (!msg) setMsg(`Imported ${g.ply} moves.`);
-    } catch (e) {
+      reviewRun.current++;
+      setGame(g); setNames(nm); setPly(g.ply); setReview(null); setReviewing(null); setShowImport(false); setImportText(''); setVersion((v) => v + 1);
+      setMsg(`Imported ${g.ply} moves${note}.`);
+    } catch {
       setMsg('Could not read that. Paste a KIF, an SFEN, or USI moves.');
     }
   };
@@ -198,42 +236,52 @@ export function Analysis({ params }: { params: URLSearchParams }) {
   const copy = (text: string, label: string) => {
     navigator.clipboard?.writeText(text).then(() => setMsg(`${label} copied to clipboard.`), () => setMsg(text));
   };
+  const shareUrl = () => {
+    const base = window.location.href.split('#')[0];
+    return `${base}#/analysis?sfen=${encodeURIComponent(game.startSfen)}&usi=${encodeURIComponent(game.usiMoves().join(' '))}`;
+  };
 
-  // engine arrows / PV text
-  const arrows: Arrow[] = [];
   const toArrow = (usi: string, color: Arrow['color']): Arrow => {
     const m = usiToMove(usi);
     return isDrop(m) ? { from: -1, to: moveTo(m), color, dropType: dropType(m) } : { from: moveFrom(m), to: moveTo(m), color };
   };
-  if (engineOn && info?.pv[0]) arrows.push(toArrow(info.pv[0], 'blue'));
+  const arrows: Arrow[] = [];
+  if (engineOn) lines.slice(0, 3).forEach((l, i) => { if (l.pv[0]) arrows.unshift(toArrow(l.pv[0], LINE_COLORS[i])); });
   const reviewPoint = review?.[ply];
-  if (!engineOn && reviewPoint?.best && ply < game.ply && tags[ply] && tags[ply] !== 'best') arrows.push(toArrow(reviewPoint.best, 'green'));
+  const nextCls = analysis.cls[ply];
+  if (!engineOn && reviewPoint?.best && ply < game.ply && nextCls && nextCls !== 'best' && nextCls !== 'good') arrows.push(toArrow(reviewPoint.best, 'green'));
 
-  const pvText = useMemo(() => {
-    if (!info) return [] as string[];
+  const fmtLine = (l: EngineLine) => {
     const p = Position.fromSfen(sfen);
-    const out: string[] = [];
+    const out: { label: string; move: Move }[] = [];
     let prev: Move | null = lastMove;
-    for (const u of info.pv.slice(0, 10)) {
+    for (const u of l.pv.slice(0, 12)) {
       const m = parseLegalUsi(p, u);
       if (m === null) break;
-      out.push(st.notation === 'japanese' ? moveToJapanese(p, m, prev) : moveToWestern(p, m));
-      p.makeMove(m);
-      prev = m;
+      out.push({ label: st.notation === 'japanese' ? moveToJapanese(p, m, prev) : moveToWestern(p, m), move: m });
+      p.makeMove(m); prev = m;
     }
     return out;
-  }, [info, sfen, st.notation, lastMove]);
+  };
 
-  const evalNow = engineOn && info ? { cp: info.scoreSente, mate: info.mate } : reviewPoint ? { cp: reviewPoint.score, mate: reviewPoint.mate } : null;
-  const frac = evalNow ? barFrac(evalNow.cp, evalNow.mate) : 0.5;
+  const top = lines[0];
+  const evalNow = engineOn && top ? { cp: top.scoreSente, mate: top.mate } : reviewPoint ? { cp: reviewPoint.score, mate: reviewPoint.mate } : null;
+  const frac = evalNow ? senteFrac(evalNow.cp, evalNow.mate) : 0.5;
 
-  const moveTagNote = ply > 0 && tags[ply - 1] && tags[ply - 1] !== 'best' && review?.[ply - 1]?.best
+  const prevCls = ply > 0 ? analysis.cls[ply - 1] : undefined;
+  const moveNote = prevCls && review?.[ply - 1]?.best && prevCls !== 'good'
     ? (() => {
+        if (prevCls === 'best') return { cls: 'good', text: 'Best move! The engine agrees.' };
         const p = Position.fromSfen(sfens[ply - 1]);
         const m = parseLegalUsi(p, review[ply - 1]!.best!);
-        return m === null ? null : `${tags[ply - 1]![0].toUpperCase() + tags[ply - 1]!.slice(1)}. Better was ${st.notation === 'japanese' ? moveToJapanese(p, m, null) : moveToWestern(p, m)}.`;
+        if (m === null) return null;
+        const label = { inaccuracy: 'Inaccuracy', mistake: 'Mistake', blunder: 'Blunder' }[prevCls];
+        return { cls: prevCls === 'inaccuracy' ? '' : 'bad', text: `${label}. Better was ${st.notation === 'japanese' ? moveToJapanese(p, m, null) : moveToWestern(p, m)}.` };
       })()
     : null;
+
+  const acc = [gameAccuracy(analysis.drops[0]), gameAccuracy(analysis.drops[1])];
+  const reviewDone = review && reviewing === null;
 
   return (
     <div className="play-layout analysis">
@@ -248,50 +296,75 @@ export function Analysis({ params }: { params: URLSearchParams }) {
         </div>
         <div className="player-tag">{orientation === SENTE ? '☗ ' + names[0] : '☖ ' + names[1]}</div>
         <div className="nav-row">
-          <button className="btn" onClick={() => setPly(0)}>⏮</button>
-          <button className="btn" onClick={() => setPly(Math.max(0, ply - 1))}>◀</button>
+          <button className="btn" onClick={() => setPly(0)} title="Start (↑)">⏮</button>
+          <button className="btn" onClick={() => setPly(Math.max(0, ply - 1))} title="Back (←)">◀</button>
           <span className="muted small">{ply} / {game.ply}</span>
-          <button className="btn" onClick={() => setPly(Math.min(game.ply, ply + 1))}>▶</button>
-          <button className="btn" onClick={() => setPly(game.ply)}>⏭</button>
-          <button className="btn" onClick={() => setOrientation((o) => (o ^ 1) as Color)}>⇅</button>
+          <button className="btn" onClick={() => setPly(Math.min(game.ply, ply + 1))} title="Forward (→)">▶</button>
+          <button className="btn" onClick={() => setPly(game.ply)} title="End (↓)">⏭</button>
+          <button className="btn" onClick={() => setOrientation((o) => (o ^ 1) as Color)} title="Flip (f)">⇅</button>
         </div>
       </div>
       <aside className="side-col">
         <div className="card engine-card">
           <div className="row between">
             <label className="toggle"><input type="checkbox" checked={engineOn} onChange={(e) => setEngineOn(e.target.checked)} /> Engine</label>
-            {engineOn && info && <span className="muted small">depth {info.depth} · {Math.round(info.nodes / 1000)}k nodes</span>}
+            <div className="seg mini">
+              {[1, 2, 3].map((n) => <button key={n} className={multipv === n ? 'on' : ''} onClick={() => setMultipv(n)} title="Number of lines">{n}</button>)}
+            </div>
           </div>
-          {engineOn && (info ? (
-            <div className="pv"><b className="score">{fmtScore(info.scoreSente, info.mate)}</b> {pvText.map((t, i) => <span key={i} className="pv-move">{t}</span>)}</div>
-          ) : <div className="muted small">Thinking…</div>)}
-          {moveTagNote && <div className={`feedback ${tags[ply - 1] === 'inaccuracy' ? '' : 'bad'}`}>{moveTagNote}</div>}
+          <div className="engine-name">
+            <span className={`dot ${eng?.strong ? 'strong' : ''}`} />{eng ? eng.name : 'Loading engine…'}
+            {engineOn && top && <span className="muted small"> · depth {top.depth}{top.nps ? ` · ${(top.nps / 1000).toFixed(0)}k nps` : ''}</span>}
+          </div>
+          {engineOn && (lines.length ? lines.map((l) => (
+            <div key={l.multipv} className="pv">
+              <b className="score">{fmtScore(l.scoreSente, l.mate)}</b>
+              {fmtLine(l).map((x, i) => (
+                <span key={i} className={`pv-move ${i === 0 ? 'first' : ''}`} onClick={i === 0 ? () => onMove(x.move) : undefined}>{x.label}</span>
+              ))}
+            </div>
+          )) : <div className="muted small">Thinking…</div>)}
+          {moveNote && <div className={`feedback ${moveNote.cls}`}>{moveNote.text}</div>}
+          {mateInfo && <div className="feedback">{mateInfo}</div>}
         </div>
-        {review && <EvalGraph review={review} ply={ply} onSelect={setPly} />}
+        {review && <EvalGraph review={review} ply={ply} onSelect={setPly} tags={analysis.tags} />}
         {review && (
           <div className="card review-summary">
-            {reviewing !== null && <div className="muted small">Reviewing… {reviewing}/{sfens.length - 1}</div>}
+            {reviewing !== null && (
+              <div className="review-progress"><div className="progress-bar"><div style={{ width: `${(reviewing / Math.max(1, sfens.length - 1)) * 100}%` }} /></div><span className="muted small">Reviewing {reviewing}/{sfens.length - 1}</span></div>
+            )}
             <table>
               <thead><tr><th></th><th>☗ {names[0]}</th><th>☖ {names[1]}</th></tr></thead>
               <tbody>
-                <tr><td className="tag-best">Best moves</td><td>{summary[0].best}</td><td>{summary[1].best}</td></tr>
+                <tr className="acc-row"><td>Accuracy</td><td>{acc[0] ?? '–'}{acc[0] !== null && '%'}</td><td>{acc[1] ?? '–'}{acc[1] !== null && '%'}</td></tr>
+                <tr><td className="tag-best">Best</td><td>{summary[0].best}</td><td>{summary[1].best}</td></tr>
                 <tr><td className="tag-inaccuracy">Inaccuracies ?!</td><td>{summary[0].inaccuracy}</td><td>{summary[1].inaccuracy}</td></tr>
                 <tr><td className="tag-mistake">Mistakes ?</td><td>{summary[0].mistake}</td><td>{summary[1].mistake}</td></tr>
                 <tr><td className="tag-blunder">Blunders ??</td><td>{summary[0].blunder}</td><td>{summary[1].blunder}</td></tr>
               </tbody>
             </table>
+            {reviewDone && (
+              <div className="row">
+                {init.userColor !== null
+                  ? <button className="btn primary small" onClick={() => trainSide(init.userColor!)}>＋ Train my mistakes</button>
+                  : (<><button className="btn small" onClick={() => trainSide(SENTE)}>＋ Train ☗ mistakes</button><button className="btn small" onClick={() => trainSide(1)}>＋ Train ☖ mistakes</button></>)}
+              </div>
+            )}
           </div>
         )}
-        <MoveList records={game.records} startSfen={game.startSfen} current={ply} onSelect={setPly} tags={tags} />
+        <MoveList records={game.records} startSfen={game.startSfen} current={ply} onSelect={setPly} tags={analysis.tags} />
         <div className="btn-grid">
           <button className="btn primary" onClick={runReview} disabled={reviewing !== null || game.ply === 0}>★ Game review</button>
+          <button className="btn" onClick={findMate}>☠ Find mate</button>
+          <button className="btn" onClick={() => navigate(`/editor?sfen=${encodeURIComponent(sfen)}`)}>✎ Edit position</button>
           <button className="btn" onClick={() => setShowImport((s) => !s)}>⇪ Import</button>
-          <button className="btn" onClick={() => copy(toKif(game, names[0], names[1]), 'KIF')}>⎘ Copy KIF</button>
-          <button className="btn" onClick={() => copy(sfen, 'SFEN')}>⎘ Copy SFEN</button>
-          <button className="btn" onClick={() => copy(`position sfen ${game.startSfen} moves ${game.usiMoves().join(' ')}`, 'USI')}>⎘ Copy USI</button>
-          <button className="btn" onClick={() => navigate(`/play?start=1&vs=local`)}>☗ New board</button>
+          <button className="btn" onClick={() => copy(toKif(game, names[0], names[1]), 'KIF')}>⎘ KIF</button>
+          <button className="btn" onClick={() => copy(shareUrl(), 'Link')}>🔗 Share</button>
+          <button className="btn" onClick={() => copy(sfen, 'SFEN')}>⎘ SFEN</button>
+          <button className="btn" onClick={() => copy(`position sfen ${game.startSfen} moves ${game.usiMoves().join(' ')}`, 'USI')}>⎘ USI</button>
+          <button className="btn" onClick={() => navigate(`/play?start=1&vs=cpu&level=5&sfen=${encodeURIComponent(sfen)}&color=${Position.fromSfen(sfen).side === SENTE ? 'b' : 'w'}`)}>☗ Play from here</button>
         </div>
-        {msg && <div className="muted small" onClick={() => setMsg('')}>{msg}</div>}
+        {msg && <div className="muted small toast" onClick={() => setMsg('')}>{msg}</div>}
         {showImport && (
           <div className="card">
             <h3>Import a game</h3>
@@ -316,15 +389,12 @@ export function Analysis({ params }: { params: URLSearchParams }) {
   );
 }
 
-function EvalGraph({ review, ply, onSelect }: { review: (ReviewPoint | null)[]; ply: number; onSelect: (p: number) => void }) {
+function EvalGraph({ review, ply, onSelect, tags }: { review: (ReviewPoint | null)[]; ply: number; onSelect: (p: number) => void; tags: MoveTag[] }) {
   const W = 300, H = 80;
   const n = Math.max(2, review.length);
-  const y = (p: ReviewPoint | null) => {
-    if (!p) return H / 2;
-    const f = barFrac(p.score, p.mate);
-    return H - f * H;
-  };
-  const pts = review.map((p, i) => `${(i / (n - 1)) * W},${y(p)}`).join(' ');
+  const y = (p: ReviewPoint | null) => (p ? H - senteFrac(p.score, p.mate) * H : H / 2);
+  const x = (i: number) => (i / (n - 1)) * W;
+  const pts = review.map((p, i) => `${x(i)},${y(p)}`).join(' ');
   return (
     <div className="card eval-graph">
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" onClick={(e) => {
@@ -334,9 +404,11 @@ function EvalGraph({ review, ply, onSelect }: { review: (ReviewPoint | null)[]; 
         <rect x="0" y="0" width={W} height={H} className="eg-bg" />
         <polygon points={`0,${H} ${pts} ${W},${H}`} className="eg-fill" />
         <line x1="0" x2={W} y1={H / 2} y2={H / 2} className="eg-mid" />
-        <line x1={(ply / (n - 1)) * W} x2={(ply / (n - 1)) * W} y1="0" y2={H} className="eg-cur" />
+        {tags.map((t, i) => (t === 'blunder' || t === 'mistake') && review[i + 1]
+          ? <circle key={i} cx={x(i + 1)} cy={y(review[i + 1])} r={2.6} className={`eg-dot ${t}`} /> : null)}
+        <line x1={x(ply)} x2={x(ply)} y1="0" y2={H} className="eg-cur" />
       </svg>
-      <div className="muted small">Eval graph: white = Sente ahead. Click to jump.</div>
+      <div className="muted small">Win chance graph: light = Sente ahead. Dots mark mistakes and blunders. Click to jump.</div>
     </div>
   );
 }
