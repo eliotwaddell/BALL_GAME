@@ -1,0 +1,319 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Board, type Arrow } from '../ui/Board';
+import { Game, describeResult } from '../shogi/game';
+import { Move, Color, SENTE, GOTE, STARTPOS, isDrop, moveFrom, moveTo, dropType } from '../shogi/position';
+import { usiToMove } from '../shogi/notation';
+import { LEVELS, type SearchResult } from '../ai/search';
+import { Engine } from '../ai/engine';
+import { MoveList } from '../ui/MoveList';
+import { settings, saveGame } from '../store';
+import { playClack } from '../sound';
+import { navigate } from '../router';
+
+export const HANDICAPS: { id: string; name: string; sfen: string; note: string }[] = [
+  { id: 'even', name: 'Even game', sfen: STARTPOS, note: 'Standard rules. Sente moves first.' },
+  { id: 'lance', name: 'Lance', sfen: 'lnsgkgsn1/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL w - 1', note: 'Stronger side drops the left lance.' },
+  { id: 'bishop', name: 'Bishop', sfen: 'lnsgkgsnl/1r7/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL w - 1', note: 'Stronger side plays without a bishop.' },
+  { id: 'rook', name: 'Rook', sfen: 'lnsgkgsnl/7b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL w - 1', note: 'Stronger side plays without a rook.' },
+  { id: '2p', name: '2-Piece', sfen: 'lnsgkgsnl/9/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL w - 1', note: 'No rook, no bishop. The classic teaching game.' },
+  { id: '4p', name: '4-Piece', sfen: '1nsgkgsn1/9/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL w - 1', note: 'No rook, bishop or lances.' },
+  { id: '6p', name: '6-Piece', sfen: '2sgkgs2/9/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL w - 1', note: 'Huge advantage. Great for your first wins.' },
+];
+
+type Opp = 'cpu' | 'local';
+
+export function Play({ params }: { params: URLSearchParams }) {
+  const [setup, setSetup] = useState<null | { opp: Opp; level: number; color: Color; handicap: string; giver: 'cpu' | 'me' }>(() => {
+    if (params.get('start')) {
+      return {
+        opp: (params.get('vs') as Opp) ?? 'cpu', level: +(params.get('level') ?? 1),
+        color: params.get('color') === 'w' ? GOTE : SENTE, handicap: params.get('h') ?? 'even', giver: 'cpu',
+      };
+    }
+    return null;
+  });
+  if (!setup) return <Setup onStart={setSetup} />;
+  return <GameView {...setup} onNew={() => setSetup(null)} />;
+}
+
+function Setup({ onStart }: { onStart: (s: { opp: Opp; level: number; color: Color; handicap: string; giver: 'cpu' | 'me' }) => void }) {
+  const [opp, setOpp] = useState<Opp>('cpu');
+  const [level, setLevel] = useState(1);
+  const [color, setColor] = useState<'b' | 'w' | 'r'>('b');
+  const [handicap, setHandicap] = useState('even');
+  const [giver, setGiver] = useState<'cpu' | 'me'>('cpu');
+  const start = () => {
+    let c: Color = color === 'r' ? (Math.random() < 0.5 ? SENTE : GOTE) : color === 'b' ? SENTE : GOTE;
+    // In handicap games the giver (uwate) is always gote and moves first.
+    if (handicap !== 'even') c = giver === 'cpu' ? SENTE : GOTE;
+    onStart({ opp, level, color: c, handicap, giver });
+  };
+  return (
+    <div className="page narrow">
+      <h1>New game</h1>
+      <div className="card">
+        <h3>Opponent</h3>
+        <div className="seg">
+          <button className={opp === 'cpu' ? 'on' : ''} onClick={() => setOpp('cpu')}>Computer</button>
+          <button className={opp === 'local' ? 'on' : ''} onClick={() => setOpp('local')}>Friend (same device)</button>
+          <button disabled title="Coming soon">Online <small>soon</small></button>
+        </div>
+        {opp === 'cpu' && (
+          <>
+            <h3>Computer level</h3>
+            <div className="levels">
+              {LEVELS.map((l) => (
+                <button key={l.id} className={`level ${level === l.id ? 'on' : ''}`} onClick={() => setLevel(l.id)}>
+                  <b>{l.id}. {l.name}</b><small>{l.blurb}</small>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+        <h3>Handicap <small className="muted">(komaochi, the traditional way to teach)</small></h3>
+        <div className="handicaps">
+          {HANDICAPS.map((h) => (
+            <button key={h.id} className={`chip ${handicap === h.id ? 'on' : ''}`} onClick={() => setHandicap(h.id)} title={h.note}>{h.name}</button>
+          ))}
+        </div>
+        <p className="muted small">{HANDICAPS.find((h) => h.id === handicap)!.note}</p>
+        {handicap === 'even' ? (
+          <>
+            <h3>Play as</h3>
+            <div className="seg">
+              <button className={color === 'b' ? 'on' : ''} onClick={() => setColor('b')}>☗ Sente (first)</button>
+              <button className={color === 'w' ? 'on' : ''} onClick={() => setColor('w')}>☖ Gote (second)</button>
+              <button className={color === 'r' ? 'on' : ''} onClick={() => setColor('r')}>Random</button>
+            </div>
+          </>
+        ) : opp === 'cpu' && (
+          <>
+            <h3>Who gives the handicap?</h3>
+            <div className="seg">
+              <button className={giver === 'cpu' ? 'on' : ''} onClick={() => setGiver('cpu')}>Computer (I get help)</button>
+              <button className={giver === 'me' ? 'on' : ''} onClick={() => setGiver('me')}>Me (challenge)</button>
+            </div>
+          </>
+        )}
+        <button className="btn primary big" onClick={start}>Start game</button>
+      </div>
+    </div>
+  );
+}
+
+interface Warning { text: string; threat: Arrow | null; better: Arrow | null }
+
+const clamp = (x: number) => Math.max(-3000, Math.min(3000, x));
+const toArrow = (usi: string | null | undefined, color: Arrow['color']): Arrow | null => {
+  if (!usi) return null;
+  const m = usiToMove(usi);
+  return isDrop(m) ? { from: -1, to: moveTo(m), color, dropType: dropType(m) } : { from: moveFrom(m), to: moveTo(m), color };
+};
+
+function GameView({ opp, level, color, handicap, onNew }: { opp: Opp; level: number; color: Color; handicap: string; giver: 'cpu' | 'me'; onNew: () => void }) {
+  const st = settings.use();
+  const startSfen = HANDICAPS.find((h) => h.id === handicap)?.sfen ?? STARTPOS;
+  const gameRef = useRef(new Game(startSfen));
+  const game = gameRef.current;
+  const [, setVersion] = useState(0);
+  const bump = () => setVersion((v) => v + 1);
+  const [orientation, setOrientation] = useState<Color>(opp === 'cpu' ? color : SENTE);
+  const [thinking, setThinking] = useState(false);
+  const [hint, setHint] = useState<Arrow | null>(null);
+  const [warning, setWarning] = useState<Warning | null>(null);
+  const [coachPending, setCoachPending] = useState(false);
+  const [showResult, setShowResult] = useState(false);
+  const engine = useMemo(() => new Engine(), []);
+  const coach = useMemo(() => new Engine(), []);
+  const before = useRef<{ key: string; res: Promise<SearchResult> } | null>(null);
+  const gameId = useRef(`g${Date.now().toString(36)}`);
+  const lvl = LEVELS.find((l) => l.id === level) ?? LEVELS[0];
+  const userColor: Color | null = opp === 'cpu' ? color : null;
+  const names: [string, string] = opp === 'cpu'
+    ? (color === SENTE ? ['You', lvl.name] : [lvl.name, 'You'])
+    : ['Sente', 'Gote'];
+
+  useEffect(() => () => { engine.stop(); coach.stop(); }, [engine, coach]);
+
+  const sfen = game.pos.toSfen();
+  const lastMove = game.records.length ? game.records[game.records.length - 1].move : null;
+  const isUserTurn = !game.result && (userColor === null || game.turn === userColor);
+
+  const finish = () => {
+    if (!game.result) return;
+    setShowResult(true);
+    saveGame({
+      id: gameId.current, date: Date.now(), startSfen, moves: game.usiMoves(),
+      sente: names[0], gote: names[1], result: describeResult(game.result, names), winner: game.result.winner, userColor,
+    });
+    if (userColor !== null) playClack(game.result.winner === userColor ? 'good' : 'bad');
+  };
+
+  const sound = (m: Move, captured: boolean) => {
+    void m;
+    playClack(game.pos.inCheck() ? 'check' : captured ? 'capture' : 'move');
+  };
+
+  const play = (m: Move) => {
+    const captured = !isDrop(m) && game.pos.board[moveTo(m)] !== 0;
+    game.play(m);
+    sound(m, captured);
+    setHint(null);
+    bump();
+    if (game.result) finish();
+  };
+
+  // computer's turn
+  useEffect(() => {
+    if (opp !== 'cpu' || game.result || game.turn === color || warning || coachPending) return;
+    let cancelled = false;
+    setThinking(true);
+    const t0 = Date.now();
+    engine.search(game.pos.toSfen(), lvl.opts).then((res) => {
+      const wait = Math.max(0, 450 - (Date.now() - t0));
+      setTimeout(() => {
+        if (cancelled) return;
+        setThinking(false);
+        if (res.best !== null) play(res.best);
+      }, wait);
+    });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sfen, warning, coachPending]);
+
+  // pre-compute coach evaluation of the position on the user's turn
+  useEffect(() => {
+    if (!isUserTurn || userColor === null) return;
+    const key = sfen;
+    if (before.current?.key === key) return;
+    coach.stop();
+    before.current = { key, res: coach.search(sfen, { timeMs: 700 }) };
+  }, [sfen, isUserTurn, userColor, coach]);
+
+  const onUserMove = async (m: Move) => {
+    setWarning(null);
+    const pre = before.current?.key === sfen ? before.current.res : null;
+    if (userColor === null || !st.coach || !pre) { play(m); return; }
+    // tentatively make the move, then check whether it throws the game away
+    const captured = !isDrop(m) && game.pos.board[moveTo(m)] !== 0;
+    game.play(m);
+    sound(m, captured);
+    if (game.result) { bump(); finish(); return; }
+    setCoachPending(true);
+    bump();
+    setThinking(true);
+    const [b, a] = await Promise.all([pre, coach.search(game.pos.toSfen(), { timeMs: 700 })]);
+    const sign = userColor === SENTE ? 1 : -1;
+    const loss = clamp(b.scoreSente * sign) - clamp(a.scoreSente * sign);
+    const stillOk = clamp(b.scoreSente * sign) > -1500;
+    setCoachPending(false);
+    if (loss >= 280 && stillOk) {
+      setThinking(false);
+      const matedSoon = a.mate !== null && a.mate * sign < 0;
+      setWarning({
+        text: matedSoon
+          ? `Careful! After this move your opponent has a forced checkmate in ${Math.abs(a.mate!)}.`
+          : `Careful! This move loses about ${Math.round(loss / 100)} pawn${Math.round(loss / 100) === 1 ? '' : 's'} of value. Red shows the threat, green a better idea.`,
+        threat: toArrow(a.pv[0], 'red'),
+        better: toArrow(b.bestUsi, 'green'),
+      });
+      return;
+    }
+    setThinking(false);
+    bump();
+  };
+
+  const takeback = () => {
+    engine.stop();
+    coach.stop();
+    setCoachPending(false);
+    setThinking(false);
+    setWarning(null);
+    setShowResult(false);
+    if (userColor === null) { game.undo(); }
+    else {
+      game.undo();
+      while (game.ply > 0 && game.turn !== userColor) game.undo();
+    }
+    before.current = null;
+    setHint(null);
+    bump();
+  };
+
+  const showHint = async () => {
+    if (!isUserTurn) return;
+    const pre = before.current?.key === sfen ? before.current.res : coach.search(sfen, { timeMs: 1200 });
+    const r = await pre;
+    setHint(toArrow(r.bestUsi, 'blue'));
+  };
+
+  const resign = () => {
+    if (game.result) return;
+    if (!confirm('Resign this game?')) return;
+    engine.stop();
+    game.resign(userColor ?? game.turn);
+    bump();
+    finish();
+  };
+
+  const arrows: Arrow[] = [];
+  if (hint) arrows.push(hint);
+  if (warning?.threat) arrows.push(warning.threat);
+  if (warning?.better) arrows.push(warning.better);
+
+  const topName = names[orientation ^ 1], bottomName = names[orientation];
+  const status = game.result
+    ? describeResult(game.result, names)
+    : thinking ? `${opp === 'cpu' && game.turn !== color ? lvl.name : 'Coach'} is thinking…`
+    : `${names[game.turn]} to move${game.pos.inCheck() ? ' (in check!)' : ''}`;
+
+  return (
+    <div className="play-layout">
+      <div className="board-col">
+        <div className={`player-tag ${game.turn !== orientation && !game.result ? 'to-move' : ''}`}>{orientation === SENTE ? '☖' : '☗'} {topName}</div>
+        <Board sfen={sfen} orientation={orientation} lastMove={lastMove} arrows={arrows}
+          movable={warning || game.result ? 'none' : userColor === null ? 'both' : thinking ? 'none' : userColor}
+          onMove={onUserMove} />
+        <div className={`player-tag ${game.turn === orientation && !game.result ? 'to-move' : ''}`}>{orientation === SENTE ? '☗' : '☖'} {bottomName}</div>
+      </div>
+      <aside className="side-col">
+        <div className="card status-card">
+          <div className="status">{status}</div>
+          {warning && (
+            <div className="coach-warning">
+              <div className="coach-title">🐣 Coach</div>
+              <p>{warning.text}</p>
+              <div className="row">
+                <button className="btn primary" onClick={takeback}>Take it back</button>
+                <button className="btn" onClick={() => setWarning(null)}>Play on</button>
+              </div>
+            </div>
+          )}
+        </div>
+        <MoveList records={game.records} startSfen={startSfen} current={game.ply} />
+        <div className="btn-grid">
+          <button className="btn" onClick={showHint} disabled={!isUserTurn || thinking}>💡 Hint</button>
+          <button className="btn" onClick={takeback} disabled={game.ply === 0}>↶ Takeback</button>
+          <button className="btn" onClick={() => setOrientation((o) => (o ^ 1) as Color)}>⇅ Flip</button>
+          <button className="btn" onClick={resign} disabled={!!game.result}>⚑ Resign</button>
+          <button className="btn" onClick={() => navigate(`/analysis?usi=${encodeURIComponent(game.usiMoves().join(' '))}&sfen=${encodeURIComponent(startSfen)}`)}>⌕ Analyze</button>
+          <button className="btn" onClick={() => { engine.stop(); coach.stop(); onNew(); }}>＋ New game</button>
+        </div>
+      </aside>
+      {showResult && game.result && (
+        <div className="modal-bg" onClick={() => setShowResult(false)}>
+          <div className="modal result-modal" onClick={(e) => e.stopPropagation()}>
+            <h2>{game.result.winner === null ? 'Draw' : userColor === null ? `${names[game.result.winner]} wins!` : game.result.winner === userColor ? 'You win! 🎉' : 'You lost'}</h2>
+            <p>{describeResult(game.result, names)}</p>
+            {userColor !== null && game.result.winner !== userColor && <p className="muted">Every loss is a lesson. Review the game to find the turning point.</p>}
+            <div className="row">
+              <button className="btn primary" onClick={() => navigate(`/analysis?game=${gameId.current}&review=1`)}>Review game</button>
+              <button className="btn" onClick={() => { engine.stop(); coach.stop(); onNew(); }}>New game</button>
+              <button className="btn" onClick={() => setShowResult(false)}>Close</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

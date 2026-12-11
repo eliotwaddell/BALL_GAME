@@ -1,0 +1,10 @@
+{
+  "name": "shogi.moe",
+  "short_name": "shogi.moe",
+  "description": "Learn, play and master shogi. Beginner friendly, no kanji required.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#17141f",
+  "theme_color": "#17141f",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

@@ -1,0 +1,47 @@
+import { useState } from 'react';
+import { useRoute } from './router';
+import { Home } from './pages/Home';
+import { Play } from './pages/Play';
+import { Learn } from './pages/Learn';
+import { Lesson } from './pages/Lesson';
+import { Puzzles } from './pages/Puzzles';
+import { Analysis } from './pages/Analysis';
+import { SettingsPanel } from './pages/Settings';
+
+const NAV = [
+  ['/', 'Home', '⌂'],
+  ['/learn', 'Learn', '✿'],
+  ['/play', 'Play', '☗'],
+  ['/puzzles', 'Puzzles', '✦'],
+  ['/analysis', 'Analysis', '⌕'],
+] as const;
+
+export function App() {
+  const { path, params } = useRoute();
+  const [showSettings, setShowSettings] = useState(false);
+  const section = '/' + (path.split('/')[1] ?? '');
+  let page;
+  if (path.startsWith("/learn/")) page = <Lesson key={path} id={path.slice(7)} />;
+  else if (section === '/learn') page = <Learn />;
+  else if (section === '/play') page = <Play key={params.toString()} params={params} />;
+  else if (section === "/puzzles") page = <Puzzles key={params.toString()} />;
+  else if (section === '/analysis') page = <Analysis key={params.toString()} params={params} />;
+  else page = <Home />;
+  return (
+    <div className="app">
+      <header className="topbar">
+        <a className="logo" href="#/"><span className="logo-koma">将</span>shogi<span className="dot">.moe</span></a>
+        <nav className="nav">
+          {NAV.map(([href, label, icon]) => (
+            <a key={href} href={'#' + href} className={section === href ? 'active' : ''}>
+              <span className="nav-icon">{icon}</span><span className="nav-label">{label}</span>
+            </a>
+          ))}
+        </nav>
+        <button className="icon-btn" onClick={() => setShowSettings(true)} aria-label="Settings">⚙</button>
+      </header>
+      <main className="main">{page}</main>
+      {showSettings && <SettingsPanel onClose={() => setShowSettings(false)} />}
+    </div>
+  );
+}

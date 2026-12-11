@@ -1,0 +1,189 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import puzzlesData from '../data/puzzles.json';
+import { Board } from '../ui/Board';
+import { Position, Move } from '../shogi/position';
+import { moveToWestern } from '../shogi/notation';
+import { TsumeSolver } from '../shogi/tsume';
+import { progress, settings } from '../store';
+import { playClack } from '../sound';
+import { moveToJapanese } from '../shogi/notation';
+
+export interface Puzzle { id: string; sfen: string; mateIn: number; solution: string; rating: number; tags: string[] }
+export const PUZZLES = puzzlesData as Puzzle[];
+
+export function dailyPuzzle(): Puzzle {
+  const d = new Date();
+  const seed = d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate();
+  const pool = PUZZLES.filter((p) => p.mateIn === 3);
+  const list = pool.length ? pool : PUZZLES;
+  return list[seed % list.length];
+}
+
+function pickPuzzle(rating: number, solved: Record<string, boolean>, filter: number, exclude?: string): Puzzle {
+  let pool = PUZZLES.filter((p) => (filter === 0 || p.mateIn === filter) && p.id !== exclude);
+  const unsolved = pool.filter((p) => !(p.id in solved));
+  if (unsolved.length) pool = unsolved;
+  pool = pool.slice().sort((a, b) => Math.abs(a.rating - rating) - Math.abs(b.rating - rating)).slice(0, 8);
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+const K_FACTOR = 28;
+const expected = (r: number, p: number) => 1 / (1 + Math.pow(10, (p - r) / 400));
+
+type State = 'play' | 'reply' | 'solved' | 'failed';
+
+export function Puzzles() {
+  const pr = progress.use();
+  const st = settings.use();
+  const [filter, setFilter] = useState(0);
+  const [puzzle, setPuzzle] = useState<Puzzle>(() => {
+    const id = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('id');
+    return PUZZLES.find((p) => p.id === id) ?? pickPuzzle(progress.get().puzzleRating, progress.get().puzzlesSolved, 0);
+  });
+  const [sfen, setSfen] = useState(puzzle.sfen);
+  const [last, setLast] = useState<Move | null>(null);
+  const [left, setLeft] = useState(puzzle.mateIn);
+  const [state, setState] = useState<State>('play');
+  const [line, setLine] = useState<string[]>([]);
+  const [delta, setDelta] = useState<number | null>(null);
+  const rated = useRef(false);
+  const solver = useMemo(() => new TsumeSolver(), [puzzle]);
+
+  useEffect(() => {
+    setSfen(puzzle.sfen); setLast(null); setLeft(puzzle.mateIn); setState('play'); setLine([]); setDelta(null);
+    rated.current = false;
+  }, [puzzle]);
+
+  const rate = (win: boolean) => {
+    if (rated.current) return;
+    rated.current = true;
+    const r = progress.get().puzzleRating;
+    const d = Math.round(K_FACTOR * ((win ? 1 : 0) - expected(r, puzzle.rating)));
+    setDelta(d);
+    progress.set((p) => {
+      const streak = win ? p.puzzleStreak + 1 : 0;
+      return {
+        puzzleRating: Math.max(100, p.puzzleRating + d),
+        puzzlesSolved: { ...p.puzzlesSolved, [puzzle.id]: win },
+        puzzleStreak: streak,
+        bestStreak: Math.max(p.bestStreak, streak),
+        xp: p.xp + (win ? 5 : 1),
+      };
+    });
+  };
+
+  const fmt = (pos: Position, m: Move, prev: Move | null) => (st.notation === 'japanese' ? moveToJapanese(pos, m, prev) : moveToWestern(pos, m));
+
+  const onMove = (m: Move) => {
+    const pos = Position.fromSfen(sfen);
+    let ok = false;
+    try { ok = solver.winningMoves(pos, left).includes(m); } catch { ok = false; }
+    const label = fmt(pos, m, last);
+    pos.makeMove(m);
+    setSfen(pos.toSfen());
+    setLast(m);
+    setLine((l) => [...l, label]);
+    if (!ok) {
+      playClack('bad');
+      setState('failed');
+      rate(false);
+      return;
+    }
+    if (pos.isCheckmate()) {
+      playClack('good');
+      setState('solved');
+      rate(true);
+      return;
+    }
+    playClack('check');
+    setState('reply');
+    setTimeout(() => {
+      const reply = solver.bestDefense(pos, left - 1);
+      if (reply !== null) {
+        const rl = fmt(pos, reply, m);
+        pos.makeMove(reply);
+        setLine((l) => [...l, rl]);
+      }
+      setSfen(pos.toSfen());
+      setLast(reply);
+      setLeft(left - 1);
+      setState('play');
+      playClack('move');
+    }, 450);
+  };
+
+  const retry = () => { setSfen(puzzle.sfen); setLast(null); setLeft(puzzle.mateIn); setState('play'); setLine([]); };
+
+  const showSolution = () => {
+    const pos = Position.fromSfen(puzzle.sfen);
+    const labels: string[] = [];
+    const frames: { sfen: string; last: Move | null }[] = [];
+    let n = puzzle.mateIn;
+    let prev: Move | null = null;
+    while (n > 0) {
+      const wins = solver.winningMoves(pos, n);
+      if (!wins.length) break;
+      labels.push(fmt(pos, wins[0], prev));
+      pos.makeMove(wins[0]);
+      prev = wins[0];
+      frames.push({ sfen: pos.toSfen(), last: wins[0] });
+      if (pos.isCheckmate()) break;
+      const d = solver.bestDefense(pos, n - 1);
+      if (d === null) break;
+      labels.push(fmt(pos, d, prev));
+      pos.makeMove(d);
+      prev = d;
+      frames.push({ sfen: pos.toSfen(), last: d });
+      n--;
+    }
+    setSfen(puzzle.sfen); setLast(null); setLine([]);
+    setState('failed');
+    frames.forEach((f, i) => setTimeout(() => { setSfen(f.sfen); setLast(f.last); setLine(labels.slice(0, i + 1)); playClack('move'); }, 600 * (i + 1)));
+  };
+
+  const next = () => setPuzzle(pickPuzzle(progress.get().puzzleRating, progress.get().puzzlesSolved, filter, puzzle.id));
+  const solvedCount = Object.values(pr.puzzlesSolved).filter(Boolean).length;
+
+  return (
+    <div className="play-layout">
+      <div className="board-col">
+        <Board sfen={sfen} lastMove={last} movable={state === 'play' ? 0 : 'none'} onMove={onMove} />
+      </div>
+      <aside className="side-col">
+        <div className="card">
+          <div className="puzzle-stats">
+            <div><small>Rating</small><b>{pr.puzzleRating}</b>{delta !== null && <span className={delta >= 0 ? 'up' : 'down'}>{delta >= 0 ? '+' : ''}{delta}</span>}</div>
+            <div><small>Streak</small><b>{pr.puzzleStreak}🔥</b></div>
+            <div><small>Solved</small><b>{solvedCount}</b></div>
+          </div>
+        </div>
+        <div className="card">
+          <h2 className="puzzle-title">Mate in {puzzle.mateIn}</h2>
+          <p className="muted small">Puzzle {puzzle.id} · rated {puzzle.rating}{puzzle.tags.length ? ' · ' + puzzle.tags.join(', ') : ''}</p>
+          <p>You are Sente (☗). Every move must be a <b>check</b>. Gote holds all the leftover pieces in hand and will block with drops.</p>
+          {line.length > 0 && <div className="line">{line.map((l, i) => <span key={i} className={i % 2 ? 'def' : 'att'}>{l}</span>)}</div>}
+          {state === 'play' && puzzle.mateIn > 1 && <p className="muted small">Your moves left: {left}</p>}
+          {state === 'solved' && <div className="feedback good">Solved! 🎉</div>}
+          {state === 'failed' && <div className="feedback bad">Not a forced mate. Gote escapes.</div>}
+          <div className="row">
+            {(state === 'solved' || state === 'failed') && <button className="btn primary" onClick={next}>Next puzzle →</button>}
+            {state === 'failed' && <button className="btn" onClick={retry}>Retry</button>}
+            {state !== 'solved' && <button className="btn" onClick={showSolution}>Show solution</button>}
+            {state === 'play' && <button className="btn" onClick={() => { rate(false); next(); }}>Skip</button>}
+          </div>
+        </div>
+        <div className="card">
+          <h3>Mate length</h3>
+          <div className="seg">
+            {[0, 1, 3, 5].map((f) => (
+              <button key={f} className={filter === f ? 'on' : ''} onClick={() => { setFilter(f); setPuzzle(pickPuzzle(pr.puzzleRating, pr.puzzlesSolved, f)); }}>
+                {f === 0 ? 'Mixed' : `${f}-move`}
+              </button>
+            ))}
+          </div>
+          <p className="muted small">{PUZZLES.length} puzzles, every one computer-verified to have a single correct first move.</p>
+        </div>
+      </aside>
+    </div>
+  );
+}
