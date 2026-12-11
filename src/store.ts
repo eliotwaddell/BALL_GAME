@@ -73,7 +73,20 @@ export const progress = createStore('progress', {
   deck: [] as Card[],
   /** Local dates (YYYY-MM-DD) on which the user trained or played. */
   activeDays: [] as string[],
+  /** Summaries of reviewed games the user played (newest last). */
+  reviews: [] as ReviewSummary[],
 });
+
+export interface ReviewSummary {
+  id: string; date: number; color: 0 | 1; accuracy: number; plies: number;
+  inaccuracies: number; mistakes: number; blunders: number;
+  /** Mistakes + blunders by game phase. */
+  phase: { opening: number; middle: number; end: number };
+}
+
+export function saveReview(r: ReviewSummary) {
+  progress.set((p) => ({ reviews: [...p.reviews.filter((x) => x.id !== r.id), r].slice(-100) }));
+}
 
 const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 // Every progress update comes from a user action, so it marks the day as active.

@@ -497,3 +497,14 @@ kbd { font-family: ui-monospace, monospace; font-size: .8em; padding: 0 5px; bor
 .good-text { color: var(--good); }
 .lishogi-import input { flex: 1; min-width: 0; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font: inherit; }
 .lishogi-import .games-list { margin-top: 10px; max-height: 320px; overflow: auto; }
+.insights { margin-bottom: 18px; }
+.insights h2 { margin: 0; }
+.insight-grid { display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 16px; margin-top: 12px; align-items: start; }
+.insight-grid > div { display: flex; flex-direction: column; gap: 4px; }
+.insight-grid b { font-size: 1.8rem; }
+.phase-bar { display: grid; grid-template-columns: 90px 1fr 28px; align-items: center; gap: 8px; font-size: .85rem; }
+.phase-bar i { height: 10px; border-radius: 5px; background: var(--accent); min-width: 2px; }
+.phase-bar em { font-style: normal; color: var(--muted); text-align: right; }
+.insight-advice { margin: 14px 0 0; }
+.insight-advice a { color: var(--accent); font-weight: 600; }
+@media (max-width: 640px) { .insight-grid { grid-template-columns: 1fr 1fr; } .phase-bars { grid-column: 1 / -1; } }

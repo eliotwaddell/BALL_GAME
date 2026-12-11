@@ -16,7 +16,7 @@ export function Home() {
   const [daily, setDaily] = useState<null | { id: string; sfen: string; mateIn: number; rating: number }>(null);
   const [puzzleCount, setPuzzleCount] = useState(1000);
   useEffect(() => { import('./Puzzles').then((m) => { setDaily(m.dailyPuzzle()); setPuzzleCount(m.PUZZLES.length); }); }, []);
-  const newcomer = done === 0 && pr.games.length === 0;
+  const newcomer = done === 0 && pr.games.length === 0 && pr.reviews.length === 0;
   return (
     <div className="page">
       <section className="hero">
@@ -75,6 +75,7 @@ export function Home() {
       </section>
 
       {!newcomer && <Dashboard />}
+      {!newcomer && <Insights />}
 
       {daily && (
         <section className="daily card">
@@ -144,6 +145,38 @@ function Dashboard() {
         <b>{mastered}/{OPENINGS.length}</b>
         <span className="muted small">Learn the book lines</span>
       </a>
+    </section>
+  );
+}
+
+function Insights() {
+  const pr = progress.use();
+  const recent = pr.reviews.slice(-10);
+  if (!recent.length) return null;
+  const avg = recent.reduce((a, r) => a + r.accuracy, 0) / recent.length;
+  const ph = recent.reduce((a, r) => ({ opening: a.opening + r.phase.opening, middle: a.middle + r.phase.middle, end: a.end + r.phase.end }), { opening: 0, middle: 0, end: 0 });
+  const total = ph.opening + ph.middle + ph.end;
+  const worst = total === 0 ? null : (Object.entries(ph).sort((a, b) => b[1] - a[1])[0][0] as keyof typeof ph);
+  const advice = {
+    opening: { text: 'Most of your mistakes come in the opening. Learn a solid line and its plans.', href: '#/openings', cta: 'Opening trainer' },
+    middle: { text: 'Most of your mistakes come in the middlegame. Drill the positions you got wrong.', href: '#/puzzles?mode=mistakes', cta: 'Train my mistakes' },
+    end: { text: 'Most of your mistakes come in the endgame. Tsume builds exactly the vision you need there.', href: '#/puzzles', cta: 'Solve tsume' },
+  };
+  const per = (n: number) => (n / recent.length).toFixed(1);
+  return (
+    <section className="card insights">
+      <div className="row between"><h2>Your review insights</h2><small className="muted">last {recent.length} reviewed game{recent.length === 1 ? '' : 's'}</small></div>
+      <div className="insight-grid">
+        <div><small className="muted">Average accuracy</small><b>{avg.toFixed(1)}%</b></div>
+        <div><small className="muted">Blunders per game</small><b>{per(recent.reduce((a, r) => a + r.blunders, 0))}</b></div>
+        <div className="phase-bars">
+          <small className="muted">Mistakes and blunders by phase</small>
+          {(['opening', 'middle', 'end'] as const).map((k) => (
+            <div key={k} className="phase-bar"><span>{k === 'middle' ? 'Middlegame' : k === 'end' ? 'Endgame' : 'Opening'}</span><i style={{ width: `${total ? (ph[k] / total) * 100 : 0}%` }} /><em>{ph[k]}</em></div>
+          ))}
+        </div>
+      </div>
+      {worst && <p className="insight-advice">{advice[worst].text} <a href={advice[worst].href}>{advice[worst].cta} →</a></p>}
     </section>
   );
 }

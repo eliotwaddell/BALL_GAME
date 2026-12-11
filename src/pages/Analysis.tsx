@@ -10,7 +10,7 @@ import { parseCsa } from '../shogi/csa';
 import { getStrongEngine, type AnalysisEngine, type EngineLine } from '../ai/usi';
 import { Engine as JsEngine } from '../ai/engine';
 import { winPercent, classify, gameAccuracy, newCard, type Classification } from '../ai/review';
-import { progress, settings, addCards } from '../store';
+import { progress, settings, addCards, saveReview } from '../store';
 import { playClack } from '../sound';
 import { navigate } from '../router';
 import { LishogiImport } from '../ui/LishogiImport';
@@ -184,6 +184,28 @@ export function Analysis({ params }: { params: URLSearchParams }) {
     analysis.cls.forEach((c, i) => { if (c && c !== 'good') out[(startSide + i) % 2][c]++; });
     return out;
   }, [analysis, startSide]);
+
+  // remember a summary of reviews of the user's own games, for the insights on the home page
+  const reviewDoneNow = review !== null && reviewing === null && review.every((x) => x !== null);
+  useEffect(() => {
+    if (!reviewDoneNow || init.userColor === null || game.ply < 10) return;
+    const me: 0 | 1 = init.userColor;
+    const phase = { opening: 0, middle: 0, end: 0 };
+    let inaccuracies = 0, mistakes = 0, blunders = 0;
+    analysis.cls.forEach((c, i) => {
+      if ((startSide + i) % 2 !== me || !c) return;
+      if (c === 'inaccuracy') inaccuracies++;
+      if (c === 'mistake') mistakes++;
+      if (c === 'blunder') blunders++;
+      if (c === 'mistake' || c === 'blunder') phase[i < 30 ? 'opening' : i < 80 ? 'middle' : 'end']++;
+    });
+    saveReview({
+      id: init.gameId ?? `${game.startSfen}|${game.usiMoves().join(' ')}`.slice(0, 400),
+      date: Date.now(), color: me, accuracy: Math.round((gameAccuracy(analysis.drops[me]) ?? 0) * 10) / 10, plies: game.ply,
+      inaccuracies, mistakes, blunders, phase,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reviewDoneNow]);
 
   const trainSide = (side: Color) => {
     if (!review) return;
