@@ -19,6 +19,9 @@ describe('opening book', () => {
   it('detects openings by prefix', () => {
     expect(detectOpening(OPENINGS[0].moves.slice(0, 6))?.opening.id).toBe('yagura');
     expect(detectOpening(['1g1f'])).toBeNull();
+    // shares a few generic moves with the Third-File Rook line but never plays its defining move
+    expect(detectOpening(['7g7f', '3c3d', '2g2f', '4c4d'])).toBeNull();
+    expect(detectOpening(['7g7f', '3c3d', '2g2f', '8b3b'])?.opening.id).toBe('sangenbisha-gote');
   });
 });
 

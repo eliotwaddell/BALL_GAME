@@ -172,6 +172,7 @@ textarea { width: 100%; background: var(--bg); color: var(--text); border: 1px s
   .hand-top { order: 0; } .board-frame { order: 1; } .hand-bottom { order: 2; }
   .hand-pc { width: calc(var(--bs) / 10.5); height: calc(var(--bs) / 10.5); }
 }
+@media (min-width: 1001px) { :root { --bs: min(calc((100vw - 500px) / 1.33), calc(100dvh - 260px), 600px); } }
 @media (max-width: 860px) { :root { --bs: min(calc(100vw - 40px), calc(100dvh - 330px), 600px); } }
 @media (max-height: 560px) and (max-width: 860px) { :root { --bs: min(calc(100vw - 40px), 360px); } }
 

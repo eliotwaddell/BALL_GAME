@@ -12,6 +12,8 @@ export interface Opening {
   side: 'sente' | 'gote';
   blurb: string;
   moves: string[];
+  /** Index of the ply that defines the opening; a game is only named after it reaches that ply. */
+  sig: number;
   notes: Record<number, string>;
 }
 
@@ -26,6 +28,7 @@ export const OPENINGS: Opening[] = [
     side: 'sente',
     blurb: 'The "main road" of classical shogi. Both sides build the iconic Yagura fortress before any fighting.',
     moves: m('7g7f 8c8d 7i6h 3c3d 6g6f 7a6b 5g5f 5c5d 3i4h 3a4b 4i5h 4a3b 6i7h 5a4a 5i6i 7c7d 5h6g 6a5b 6h7g 4b3c 8h7i 2b3a 3g3f 4c4d'),
+    sig: 4,
     notes: {
       0: 'Open the bishop diagonal. The most common first move in shogi.',
       2: 'Silver to 6h: the first brick of the Yagura. It also blocks the bishop exchange.',
@@ -48,6 +51,7 @@ export const OPENINGS: Opening[] = [
     side: 'sente',
     blurb: 'The most popular Ranging Rook. Simple plan: rook to the 6th file, king into the Mino castle, then counter-attack.',
     moves: m('7g7f 8c8d 6g6f 3c3d 2h6h 8d8e 8h7g 7a6b 5i4h 5a4b 4h3h 4b3b 3h2h 6a5b 3i3h 5c5d 6i5h 4a4b 1g1f 1c1d'),
+    sig: 4,
     notes: {
       0: 'Open the bishop line.',
       2: 'Close the diagonal with 6f. Ranging Rook players usually avoid an early bishop trade.',
@@ -68,6 +72,7 @@ export const OPENINGS: Opening[] = [
     side: 'sente',
     blurb: 'Rook to the middle and push the central pawn. Aggressive and easy to understand.',
     moves: m('7g7f 8c8d 5g5f 8d8e 8h7g 3c3d 2h5h 7a6b 5i4h 5a4b 4h3h 4b3b 3h2h 6c6d 3i3h 6b6c 6i7h 4a4b'),
+    sig: 6,
     notes: {
       2: 'Push the central pawn first. The rook will back it up.',
       4: 'Bishop to 7g blocks the rook pawn attack on 8f.',
@@ -86,6 +91,7 @@ export const OPENINGS: Opening[] = [
     side: 'gote',
     blurb: 'A flexible Ranging Rook for the second player. Rook to 3b, king to the Mino castle on 8b.',
     moves: m('7g7f 3c3d 2g2f 8b3b 2f2e 2b3c 5i6h 5a6b 6h7h 6b7b 5g5f 7b8b 3i4h 7a7b 4h5g 4a5b 9g9f 9c9d'),
+    sig: 3,
     notes: {
       1: 'Open your own bishop diagonal.',
       3: 'Rook to 3b straight away. It defends the 3rd file and eyes 3f.',
@@ -105,6 +111,7 @@ export const OPENINGS: Opening[] = [
     side: 'sente',
     blurb: 'The first attack every shogi player learns. March the right silver straight up the 2nd file to break through with the rook.',
     moves: m('2g2f 8c8d 2f2e 8d8e 6i7h 4a3b 3i3h 7a7b 3h2g 8e8f 8g8f 8b8f 2g2f 8f8d 2e2d 2c2d 2f2e 3c3d 2e2d'),
+    sig: 8,
     notes: {
       0: 'Rook pawn forward: the start of every Static Rook attack.',
       4: 'Gold to 7h guards the bishop and the 8th file.',
@@ -125,6 +132,7 @@ export const OPENINGS: Opening[] = [
     side: 'sente',
     blurb: 'Both players push their rook pawns and trade immediately. Fast, open and tactical.',
     moves: m('2g2f 8c8d 2f2e 8d8e 6i7h 4a3b 2e2d 2c2d 2h2d P*2c 2d2f 8e8f 8g8f 8b8f P*8g 8f8d'),
+    sig: 6,
     notes: {
       0: 'Rook pawn.',
       4: 'Gold to 7h first, so the 8th file is defended before the pawn trade.',
@@ -143,6 +151,7 @@ export const OPENINGS: Opening[] = [
     side: 'sente',
     blurb: 'Swap bishops on move four. Both players then have a bishop to drop: sharp, modern and heavily studied by pros.',
     moves: m('7g7f 8c8d 2g2f 3c3d 6i7h 4a3b 2f2e 8d8e 8h2b+ 3a2b 7i8h 2b3c 3i3h 7a6b 4i5h 6a5b'),
+    sig: 8,
     notes: {
       0: 'Open the bishop line.',
       4: 'Gold to 7h defends the bishop so the exchange cannot be forced on your terms.',
@@ -159,7 +168,7 @@ export function detectOpening(usi: string[]): { opening: Opening; depth: number 
   for (const o of OPENINGS) {
     let d = 0;
     while (d < usi.length && d < o.moves.length && usi[d] === o.moves[d]) d++;
-    if (d >= 3 && (!best || d > best.depth)) best = { opening: o, depth: d };
+    if (d > o.sig && (!best || d > best.depth)) best = { opening: o, depth: d };
   }
   return best;
 }
