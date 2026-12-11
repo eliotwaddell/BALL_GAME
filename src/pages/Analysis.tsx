@@ -77,15 +77,28 @@ export function Analysis({ params }: { params: URLSearchParams }) {
   const lastMove = ply > 0 ? game.records[ply - 1].move : null;
   const startSide = useMemo(() => Position.fromSfen(game.startSfen).side, [game]);
 
-  // live engine
+  // live engine (or, in threat mode, the opponent's best move if they could move twice)
+  const [threatOn, setThreatOn] = useState(false);
+  const [threat, setThreat] = useState<EngineLine | null>(null);
+  const threatSfen = useMemo(() => {
+    const p = Position.fromSfen(sfen);
+    if (p.inCheck()) return null;
+    const parts = sfen.split(' ');
+    parts[1] = parts[1] === 'b' ? 'w' : 'b';
+    return parts.join(' ');
+  }, [sfen]);
   useEffect(() => {
     setLines([]);
+    setThreat(null);
     setMateInfo(null);
     if (!engineOn || !eng || reviewing !== null) return;
     let live = true;
-    eng.analyze(sfen, { infinite: true, multipv }, (ls) => { if (live) setLines(ls); });
+    if (threatOn) {
+      if (!threatSfen) return;
+      eng.analyze(threatSfen, { infinite: true, multipv: 1 }, (ls) => { if (live) setThreat(ls[0] ?? null); });
+    } else eng.analyze(sfen, { infinite: true, multipv }, (ls) => { if (live) setLines(ls); });
     return () => { live = false; eng.stop(); };
-  }, [sfen, engineOn, eng, multipv, reviewing]);
+  }, [sfen, engineOn, eng, multipv, reviewing, threatOn, threatSfen]);
 
   useEffect(() => {
     if (params.get('review') && eng) runReview();
@@ -102,6 +115,7 @@ export function Analysis({ params }: { params: URLSearchParams }) {
       else if (e.key === 'End' || e.key === 'ArrowDown') setPly(game.ply);
       else if (e.key === 'f') setOrientation((o) => (o ^ 1) as Color);
       else if (e.key === 'e') setEngineOn((x) => !x);
+      else if (e.key === 't') { setThreatOn((x) => !x); setEngineOn(true); }
       else return;
       e.preventDefault();
     };
@@ -273,13 +287,14 @@ export function Analysis({ params }: { params: URLSearchParams }) {
     return isDrop(m) ? { from: -1, to: moveTo(m), color, dropType: dropType(m) } : { from: moveFrom(m), to: moveTo(m), color };
   };
   const arrows: Arrow[] = [];
+  if (engineOn && threatOn && threat?.pv[0]) arrows.push(toArrow(threat.pv[0], 'red'));
   if (engineOn) lines.slice(0, 3).forEach((l, i) => { if (l.pv[0]) arrows.unshift(toArrow(l.pv[0], LINE_COLORS[i])); });
   const reviewPoint = review?.[ply];
   const nextCls = analysis.cls[ply];
   if (!engineOn && reviewPoint?.best && ply < game.ply && nextCls && nextCls !== 'best' && nextCls !== 'good') arrows.push(toArrow(reviewPoint.best, 'green'));
 
-  const fmtLine = (l: EngineLine) => {
-    const p = Position.fromSfen(sfen);
+  const fmtLine = (l: EngineLine, base = sfen) => {
+    const p = Position.fromSfen(base);
     const out: { label: string; move: Move }[] = [];
     let prev: Move | null = lastMove;
     for (const u of l.pv.slice(0, 12)) {
@@ -350,7 +365,15 @@ export function Analysis({ params }: { params: URLSearchParams }) {
             <span className={`dot ${eng?.strong ? 'strong' : ''}`} />{eng ? eng.name : 'Loading engine…'}
             {engineOn && top && <span className="muted small"> · depth {top.depth}{top.nps ? ` · ${(top.nps / 1000).toFixed(0)}k nps` : ''}</span>}
           </div>
-          {engineOn && (lines.length ? lines.map((l) => (
+          <label className="toggle small"><input type="checkbox" checked={threatOn} onChange={(e) => { setThreatOn(e.target.checked); if (e.target.checked) setEngineOn(true); }} /> Show threat <span className="muted">(t): what the opponent wants to play</span></label>
+          {engineOn && threatOn && (!threatSfen ? <div className="muted small">In check: the threat is already on the board.</div> : threat ? (
+            <div className="pv threat">
+              <b className="score">Threat</b>
+              {fmtLine(threat, threatSfen).slice(0, 6).map((x, i) => <span key={i} className={`pv-move ${i === 0 ? 'first' : ''}`}>{x.label}</span>)}
+              {threat.mate !== null && Math.sign(threat.mate) === (Position.fromSfen(threatSfen).side === SENTE ? 1 : -1) && <span className="bad-text small"> mate in {Math.abs(threat.mate)}!</span>}
+            </div>
+          ) : <div className="muted small">Looking for threats…</div>)}
+          {engineOn && !threatOn && (lines.length ? lines.map((l) => (
             <div key={l.multipv} className="pv">
               <b className="score">{fmtScore(l.scoreSente, l.mate)}</b>
               {fmtLine(l).map((x, i) => (
