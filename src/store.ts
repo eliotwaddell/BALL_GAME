@@ -63,6 +63,10 @@ export const progress = createStore('progress', {
   games: [] as SavedGame[],
   stats: { wins: 0, losses: 0, draws: 0 },
   rushBest: 0,
+  /** Elo-style rating from even games against the computer. */
+  playRating: 600,
+  ratedGames: 0,
+  ratingHistory: [] as { t: number; r: number }[],
   /** Spaced-repetition deck built from mistakes found in game reviews. */
   deck: [] as Card[],
 });

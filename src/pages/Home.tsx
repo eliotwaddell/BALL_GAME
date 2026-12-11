@@ -5,6 +5,9 @@ import { Board } from '../ui/Board';
 import { dailyPuzzle, PUZZLES } from './Puzzles';
 import { PieceSvg } from '../ui/Piece';
 import { R, B, G, S, N, L, P, K } from '../shogi/position';
+import { ratingToRank } from '../ai/bots';
+import { openingProgress } from './Openings';
+import { OPENINGS } from '../learn/openings';
 
 export function Home() {
   const pr = progress.use();
@@ -53,7 +56,7 @@ export function Home() {
         <button className="card feature" onClick={() => navigate('/play')}>
           <div className="feature-icon">☗</div>
           <h2>Play</h2>
-          <p>Six computer levels from <i>Hiyoko</i> to <i>Oni</i>, handicap games, and a coach that warns you before you blunder.</p>
+          <p>Seven computer levels from <i>Hiyoko</i> to the superhuman <i>Ryūō</i>, handicap games, clocks, and a coach that warns you before you blunder.</p>
           <small className="muted">{pr.stats.wins}W · {pr.stats.losses}L · {pr.stats.draws}D</small>
         </button>
         <button className="card feature" onClick={() => navigate('/puzzles')}>
@@ -69,6 +72,8 @@ export function Home() {
           <small className="muted">{pr.games.length} saved games</small>
         </button>
       </section>
+
+      {!newcomer && <Dashboard />}
 
       {daily && (
         <section className="daily card">
@@ -94,5 +99,45 @@ export function Home() {
       </section>
       <footer className="footer muted small">shogi.moe · made with ♥ for shogi in the West</footer>
     </div>
+  );
+}
+
+function Sparkline({ values }: { values: number[] }) {
+  if (values.length < 2) return null;
+  const w = 220, h = 48, lo = Math.min(...values), hi = Math.max(...values), span = Math.max(1, hi - lo);
+  const pts = values.map((v, i) => `${(i / (values.length - 1)) * w},${h - 4 - ((v - lo) / span) * (h - 8)}`).join(' ');
+  return <svg className="spark" viewBox={`0 0 ${w} ${h}`} width={w} height={h}><polyline points={pts} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" /></svg>;
+}
+
+function Dashboard() {
+  const pr = progress.use();
+  const op = openingProgress.use();
+  const due = pr.deck.filter((c) => c.due <= Date.now()).length;
+  const mastered = OPENINGS.filter((o) => (op.clean[o.id] ?? 0) >= 3).length;
+  const solved = Object.keys(pr.puzzlesSolved).length;
+  return (
+    <section className="dash">
+      <div className="card dash-tile">
+        <small className="muted">Play rating</small>
+        <b>{pr.ratedGames ? Math.round(pr.playRating) : '?'}</b>
+        <span className="muted small">{pr.ratedGames ? `≈ ${ratingToRank(pr.playRating)} · ${pr.ratedGames} rated` : 'Beat a bot in an even game'}</span>
+        <Sparkline values={[600, ...pr.ratingHistory.map((h) => h.r)]} />
+      </div>
+      <div className="card dash-tile">
+        <small className="muted">Puzzles</small>
+        <b>{pr.puzzleRating}</b>
+        <span className="muted small">{solved} solved · rush best {pr.rushBest}</span>
+      </div>
+      <a className="card dash-tile link" href="#/puzzles?mode=mistakes">
+        <small className="muted">Mistakes to review</small>
+        <b>{due}</b>
+        <span className="muted small">{pr.deck.length} in your deck · spaced repetition</span>
+      </a>
+      <a className="card dash-tile link" href="#/openings">
+        <small className="muted">Openings mastered</small>
+        <b>{mastered}/{OPENINGS.length}</b>
+        <span className="muted small">Learn the book lines</span>
+      </a>
+    </section>
   );
 }

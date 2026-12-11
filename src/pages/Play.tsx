@@ -3,10 +3,10 @@ import { Board, type Arrow } from '../ui/Board';
 import { Game, describeResult } from '../shogi/game';
 import { Move, Color, SENTE, GOTE, STARTPOS, isDrop, moveFrom, moveTo, dropType } from '../shogi/position';
 import { usiToMove, parseLegalUsi } from '../shogi/notation';
-import { BOTS, botMove, stopJsBot } from '../ai/bots';
+import { BOTS, botMove, stopJsBot, expected, ratingToRank } from '../ai/bots';
 import { getStrongEngine } from '../ai/usi';
 import { MoveList } from '../ui/MoveList';
-import { settings, saveGame } from '../store';
+import { settings, saveGame, progress } from '../store';
 import { playClack } from '../sound';
 import { navigate } from '../router';
 import { TIME_CONTROLS, useClock, formatClock, type TimeControl } from '../ui/clock';
@@ -65,6 +65,7 @@ function Setup({ onStart }: { onStart: (s: { opp: Opp; level: number; color: Col
         {opp === 'cpu' && (
           <>
             <h3>Computer level</h3>
+            <RatingNote onPick={setLevel} />
             <div className="levels">
               {BOTS.map((l) => (
                 <button key={l.id} className={`level ${level === l.id ? 'on' : ''}`} onClick={() => setLevel(l.id)}>
@@ -111,6 +112,19 @@ function Setup({ onStart }: { onStart: (s: { opp: Opp; level: number; color: Col
   );
 }
 
+function RatingNote({ onPick }: { onPick: (l: number) => void }) {
+  const pr = progress.use();
+  const rec = BOTS.find((b) => b.elo >= pr.playRating - 100) ?? BOTS[BOTS.length - 1];
+  return (
+    <p className="muted small rating-note">
+      {pr.ratedGames > 0
+        ? <>Your rating: <b>{Math.round(pr.playRating)}</b> (≈ {ratingToRank(pr.playRating)}) after {pr.ratedGames} rated game{pr.ratedGames === 1 ? '' : 's'}. </>
+        : <>Even games against the computer are rated, with no takebacks. </>}
+      Suggested: <a href="#" onClick={(e) => { e.preventDefault(); onPick(rec.id); }}>{rec.name}</a>.
+    </p>
+  );
+}
+
 interface Warning { text: string; threat: Arrow | null; better: Arrow | null }
 
 const clamp = (x: number) => Math.max(-3000, Math.min(3000, x));
@@ -146,6 +160,9 @@ function GameView({ opp, level, color, handicap, sfen: customSfen, tc: tcId, onN
   const before = useRef<{ key: string; res: Promise<CoachEval> } | null>(null);
   const searchToken = useRef(0);
   const gameId = useRef(`g${Date.now().toString(36)}`);
+  const unrated = useRef(false);
+  const [ratingDelta, setRatingDelta] = useState<number | null>(null);
+  const rated = opp === 'cpu' && handicap === 'even' && !customSfen;
   const lvl = BOTS.find((l) => l.id === level) ?? BOTS[0];
   const userColor: Color | null = opp === 'cpu' ? color : null;
   const names: [string, string] = opp === 'cpu'
@@ -184,6 +201,17 @@ function GameView({ opp, level, color, handicap, sfen: customSfen, tc: tcId, onN
       sente: names[0], gote: names[1], result: describeResult(game.result, names), winner: game.result.winner, userColor,
     });
     if (userColor !== null) playClack(game.result.winner === userColor ? 'good' : 'bad');
+    if (rated && !unrated.current && userColor !== null && game.ply >= 8) {
+      unrated.current = true; // rate each game once
+      const score = game.result.winner === null ? 0.5 : game.result.winner === userColor ? 1 : 0;
+      progress.set((p) => {
+        const k = p.ratedGames < 10 ? 48 : 24;
+        const d = k * (score - expected(p.playRating, lvl.elo));
+        setRatingDelta(Math.round(d));
+        const r = Math.max(100, p.playRating + d);
+        return { playRating: r, ratedGames: p.ratedGames + 1, ratingHistory: [...p.ratingHistory, { t: Date.now(), r: Math.round(r) }].slice(-200) };
+      });
+    }
   };
 
   const sound = (m: Move, captured: boolean) => {
@@ -265,6 +293,7 @@ function GameView({ opp, level, color, handicap, sfen: customSfen, tc: tcId, onN
   };
 
   const takeback = () => {
+    unrated.current = true;
     stopEngines();
     setCoachPending(false);
     setThinking(false);
@@ -345,6 +374,8 @@ function GameView({ opp, level, color, handicap, sfen: customSfen, tc: tcId, onN
           <div className="modal result-modal" onClick={(e) => e.stopPropagation()}>
             <h2>{game.result.winner === null ? 'Draw' : userColor === null ? `${names[game.result.winner]} wins!` : game.result.winner === userColor ? 'You win! 🎉' : 'You lost'}</h2>
             <p>{describeResult(game.result, names)}</p>
+            {ratingDelta !== null && <p className={`rating-delta ${ratingDelta >= 0 ? 'up' : 'down'}`}>Rating {Math.round(progress.get().playRating)} ({ratingDelta >= 0 ? '+' : ''}{ratingDelta})</p>}
+            {rated && ratingDelta === null && userColor !== null && <p className="muted small">Unrated (takeback used or game too short).</p>}
             {userColor !== null && game.result.winner !== userColor && <p className="muted">Every loss is a lesson. Review the game to find the turning point.</p>}
             <div className="row">
               <button className="btn primary" onClick={() => navigate(`/analysis?game=${gameId.current}&review=1`)}>Review game</button>

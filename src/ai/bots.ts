@@ -10,19 +10,21 @@ export interface BotLevel {
   blurb: string;
   /** Approximate human strength, for the UI only. */
   rank: string;
+  /** Rating used to rate the player's results against this bot. */
+  elo: number;
   js: SearchOptions;
   /** If set (and the WASM engine is available), YaneuraOu plays with MultiPV + softmax sampling. */
   yo?: { nodes?: number; movetime?: number; multipv: number; temperature: number };
 }
 
 export const BOTS: BotLevel[] = [
-  { id: 1, name: 'Hiyoko', jp: 'ひよこ', rank: '30 kyu', blurb: 'Just hatched. Blunders a lot. Perfect for your very first games.', js: { maxDepth: 1, noise: 400, blunderRate: 0.35 } },
-  { id: 2, name: 'Kohai', jp: '後輩', rank: '20 kyu', blurb: 'Knows how the pieces move, misses tactics.', js: { maxDepth: 2, noise: 180, blunderRate: 0.1 } },
-  { id: 3, name: 'Club Player', jp: '部員', rank: '12 kyu', blurb: 'Sees simple captures and threats.', js: { maxDepth: 3, noise: 70, timeMs: 1500 } },
-  { id: 4, name: 'Dojo Regular', jp: '常連', rank: '5 kyu', blurb: 'Plays real shogi with human-like slips.', js: { timeMs: 1500, noise: 25 }, yo: { nodes: 4000, multipv: 4, temperature: 90 } },
-  { id: 5, name: 'Sensei', jp: '先生', rank: '1 dan', blurb: 'Solid shape, sharp attacks. A real test.', js: { timeMs: 3500 }, yo: { nodes: 40000, multipv: 3, temperature: 30 } },
-  { id: 6, name: 'Oni', jp: '鬼', rank: '4 dan+', blurb: 'Neural-network engine, short think. Brutal.', js: { timeMs: 6000 }, yo: { movetime: 1500, multipv: 1, temperature: 0 } },
-  { id: 7, name: 'Ryūō', jp: '竜王', rank: 'superhuman', blurb: 'Full strength. Stronger than any human alive.', js: { timeMs: 10000 }, yo: { movetime: 5000, multipv: 1, temperature: 0 } },
+  { id: 1, name: 'Hiyoko', jp: 'ひよこ', rank: '30 kyu', elo: 200, blurb: 'Just hatched. Blunders a lot. Perfect for your very first games.', js: { maxDepth: 1, noise: 400, blunderRate: 0.35 } },
+  { id: 2, name: 'Kohai', jp: '後輩', rank: '20 kyu', elo: 600, blurb: 'Knows how the pieces move, misses tactics.', js: { maxDepth: 2, noise: 180, blunderRate: 0.1 } },
+  { id: 3, name: 'Club Player', jp: '部員', rank: '12 kyu', elo: 1000, blurb: 'Sees simple captures and threats.', js: { maxDepth: 3, noise: 70, timeMs: 1500 } },
+  { id: 4, name: 'Dojo Regular', jp: '常連', rank: '5 kyu', elo: 1250, blurb: 'Plays real shogi with human-like slips.', js: { timeMs: 1500, noise: 25 }, yo: { nodes: 4000, multipv: 4, temperature: 90 } },
+  { id: 5, name: 'Sensei', jp: '先生', rank: '1 dan', elo: 1550, blurb: 'Solid shape, sharp attacks. A real test.', js: { timeMs: 3500 }, yo: { nodes: 40000, multipv: 3, temperature: 30 } },
+  { id: 6, name: 'Oni', jp: '鬼', rank: '4 dan+', elo: 2000, blurb: 'Neural-network engine, short think. Brutal.', js: { timeMs: 6000 }, yo: { movetime: 1500, multipv: 1, temperature: 0 } },
+  { id: 7, name: 'Ryūō', jp: '竜王', rank: 'superhuman', elo: 3000, blurb: 'Full strength. Stronger than any human alive.', js: { timeMs: 10000 }, yo: { movetime: 5000, multipv: 1, temperature: 0 } },
 ];
 
 /** Pick a move from MultiPV lines with softmax sampling (temperature in centipawns). */
@@ -63,3 +65,12 @@ export async function botMove(level: BotLevel, sfen: string): Promise<string | n
 }
 
 export function stopJsBot() { jsBot?.stop(); jsBot = null; }
+
+/** Expected score for a player rated `a` against `b`. */
+export const expected = (a: number, b: number) => 1 / (1 + 10 ** ((b - a) / 400));
+
+/** Rough kyu/dan label for a rating on the bot scale. */
+export function ratingToRank(r: number): string {
+  if (r >= 1500) return `${Math.min(9, 1 + Math.floor((r - 1500) / 150))} dan`;
+  return `${Math.max(1, Math.min(30, Math.round((1500 - r) / 50) + 1))} kyu`;
+}

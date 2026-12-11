@@ -460,3 +460,12 @@ td.tag-blunder { color: #ff5d5d; } td.tag-mistake { color: #ff9f43; } td.tag-ina
 @keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 .opening-pill { display: block; padding: 8px 12px; border-radius: 10px; background: var(--panel2); color: var(--text); text-decoration: none; font-weight: 600; font-size: .92rem; }
 .opening-pill:hover { background: var(--hover); }
+.rating-note a { color: var(--accent); font-weight: 600; }
+.rating-delta { font-weight: 700; font-size: 1.1rem; }
+.rating-delta.up { color: var(--good); }
+.rating-delta.down { color: var(--bad); }
+.dash { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin: 18px 0; }
+.dash-tile { display: flex; flex-direction: column; gap: 2px; text-decoration: none; color: var(--text); position: relative; overflow: hidden; }
+.dash-tile b { font-size: 2rem; line-height: 1.1; }
+.dash-tile.link:hover { background: var(--hover); }
+.spark { color: var(--accent); margin-top: 6px; max-width: 100%; }
