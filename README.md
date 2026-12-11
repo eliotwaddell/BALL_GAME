@@ -10,7 +10,7 @@
 | **Opening trainer** | Yagura, Fourth-File Rook, Central Rook, Third-File Rook, Climbing Silver, Double Wing Attack, Bishop Exchange. Play your side, get the book reply and an explanation; 3 clean runs = mastered. Analysis names the opening and where a game left book. |
 | **Beginner pieces** | Three piece styles: *Guided* (kanji + movement dots + letter, default), *Western* (letters + dots, zero kanji), *Classic* (kanji). |
 | **Play** | 7 computer levels from *Hiyoko* (30 kyu) to *Ryūō* (superhuman). Levels 4+ use a real NNUE engine with MultiPV + softmax sampling, so they make human-like mistakes instead of random ones. Elo-style player rating from even games, byoyomi/Fischer clocks, handicap games, pass-and-play, a **Coach** that warns you *before* you blunder, and hanging-piece highlights. |
-| **Puzzles** | 1,000+ solver-verified tsume (mate in 1/3/5) with a unique first move and a puzzle rating; **Puzzle Rush** (3 min, 3 strikes); **My Mistakes**: positions where you went wrong in reviewed games, drilled with spaced repetition (SM-2). |
+| **Puzzles** | 1,394 solver-verified tsume (mate in 1/3/5) with a unique first move and a puzzle rating; **Puzzle Rush** (3 min, 3 strikes); **My Mistakes**: positions where you went wrong in reviewed games, drilled with spaced repetition (SM-2). |
 | **Analysis** | YaneuraOu NNUE engine in the browser (WASM, multithreaded) with MultiPV, eval graph, **Game Review** with win%-based move classification and accuracy scores, df-pn **mate finder**, position **editor**, KIF/CSA/SFEN/USI import (paste, file picker or drag & drop, Shift_JIS aware) and export, share links. |
 | **Themes** | 7 UI themes (Night, Day, Sakura, Matcha, Ocean, Sumi ink, Auto), 7 boards, 5 piece colours. |
 | **Offline / PWA** | Service worker caches the app and the engine; it also adds COOP/COEP headers so the multithreaded engine works on static hosts that cannot set headers (e.g. GitHub Pages). |
@@ -30,7 +30,7 @@ Regenerate puzzles (parallelize with different seeds, then merge):
 
 ```bash
 SEED=1 OUT=/tmp/a.json SECS=900 npx vite-node scripts/genPuzzles.ts 300 150 20
-node scripts/mergePuzzles.mjs src/data/puzzles.json /tmp/a.json /tmp/b.json
+node scripts/mergePuzzles.mjs src/data/puzzles.json src/data/puzzles.json /tmp/a.json /tmp/b.json
 ```
 
 ## Architecture
