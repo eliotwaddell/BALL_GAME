@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Board, type Arrow } from '../ui/Board';
+import { Board, type Arrow, type Mark } from '../ui/Board';
+import { hangingPieces } from '../shogi/threats';
 import { Game, describeResult } from '../shogi/game';
 import { Move, Color, SENTE, GOTE, STARTPOS, isDrop, moveFrom, moveTo, dropType } from '../shogi/position';
 import { usiToMove, parseLegalUsi } from '../shogi/notation';
@@ -330,6 +331,9 @@ function GameView({ opp, level, color, handicap, sfen: customSfen, tc: tcId, onN
   if (warning?.threat) arrows.push(warning.threat);
   if (warning?.better) arrows.push(warning.better);
 
+  const marks: Record<number, Mark> = {};
+  if (st.threats && userColor !== null && isUserTurn && !thinking) for (const sq of hangingPieces(game.pos, userColor)) marks[sq] = 'threat';
+
   const topName = names[orientation ^ 1], bottomName = names[orientation];
   const status = game.result
     ? describeResult(game.result, names)
@@ -340,7 +344,7 @@ function GameView({ opp, level, color, handicap, sfen: customSfen, tc: tcId, onN
     <div className="play-layout">
       <div className="board-col">
         <div className={`player-tag ${game.turn !== orientation && !game.result ? 'to-move' : ''}`}><span>{orientation === SENTE ? '☖' : '☗'} {topName}</span>{clockFor((orientation ^ 1) as Color)}</div>
-        <Board sfen={sfen} orientation={orientation} lastMove={lastMove} arrows={arrows}
+        <Board sfen={sfen} orientation={orientation} lastMove={lastMove} arrows={arrows} marks={marks}
           movable={warning || game.result ? 'none' : userColor === null ? 'both' : thinking ? 'none' : userColor}
           onMove={onUserMove} />
         <div className={`player-tag ${game.turn === orientation && !game.result ? 'to-move' : ''}`}><span>{orientation === SENTE ? '☗' : '☖'} {bottomName}</span>{clockFor(orientation)}</div>

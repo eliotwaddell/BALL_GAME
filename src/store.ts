@@ -39,6 +39,8 @@ export const settings = createStore('settings', {
   sound: true,
   showLegal: true,
   coach: true,
+  /** Highlight your undefended pieces that are under attack (vs computer). */
+  threats: true,
 });
 
 export interface SavedGame {

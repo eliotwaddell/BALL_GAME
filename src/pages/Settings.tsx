@@ -92,6 +92,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
         <h3>Options</h3>
         <label className="toggle"><input type="checkbox" checked={s.showLegal} onChange={(e) => settings.set({ showLegal: e.target.checked })} /> Show legal moves</label>
         <label className="toggle"><input type="checkbox" checked={s.coach} onChange={(e) => settings.set({ coach: e.target.checked })} /> Coach: warn me before I blunder (vs computer)</label>
+        <label className="toggle"><input type="checkbox" checked={s.threats} onChange={(e) => settings.set({ threats: e.target.checked })} /> Highlight my hanging pieces (vs computer)</label>
         <label className="toggle"><input type="checkbox" checked={s.sound} onChange={(e) => settings.set({ sound: e.target.checked })} /> Sound</label>
         <label className="toggle"><input type="checkbox" checked={s.haptics} onChange={(e) => settings.set({ haptics: e.target.checked })} /> Vibration on moves (phones)</label>
       </div>

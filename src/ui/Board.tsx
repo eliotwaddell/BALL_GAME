@@ -7,7 +7,7 @@ import { PieceSvg } from './Piece';
 import { settings } from '../store';
 import { PIECE_NAME } from '../shogi/notation';
 
-export type Mark = 'star' | 'hint' | 'good' | 'bad' | 'focus';
+export type Mark = 'star' | 'hint' | 'good' | 'bad' | 'focus' | 'threat';
 export interface Arrow { from: number; to: number; color?: 'blue' | 'green' | 'red' | 'pink'; dropType?: number }
 
 interface Props {

@@ -46,3 +46,12 @@ P-00AL
     expect(g.moves.length).toBe(1);
   });
 });
+
+import { hangingPieces } from '../threats';
+import { Position } from '../position';
+describe('hanging pieces', () => {
+  it('flags undefended attacked pieces only', () => {
+    expect(hangingPieces(Position.fromSfen('4k4/9/9/9/4p4/4S4/9/9/4K4 b - 1'), 0)).toEqual([49]);
+    expect(hangingPieces(Position.fromSfen('4k4/9/9/9/4p4/4S4/4G4/9/4K4 b - 1'), 0)).toEqual([]);
+  });
+});
