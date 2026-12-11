@@ -295,6 +295,12 @@ function GameView({ opp, level, color, handicap, sfen: customSfen, tc: tcId, onN
     bump();
   };
 
+  const rematch = (lv: number) => {
+    stopEngines();
+    const swap = handicap === 'even' ? (color === SENTE ? 'w' : 'b') : (color === SENTE ? 'b' : 'w');
+    navigate(`/play?start=1&vs=cpu&level=${lv}&color=${swap}&h=${handicap}&tc=${encodeURIComponent(tc.id)}&r=${Date.now().toString(36)}`);
+  };
+
   const takeback = () => {
     unrated.current = true;
     stopEngines();
@@ -395,6 +401,10 @@ function GameView({ opp, level, color, handicap, sfen: customSfen, tc: tcId, onN
             {userColor !== null && game.result.winner !== userColor && <p className="muted">Every loss is a lesson. Review the game to find the turning point.</p>}
             <div className="row">
               <button className="btn primary" onClick={() => navigate(`/analysis?game=${gameId.current}&review=1`)}>Review game</button>
+              {opp === 'cpu' && !customSfen && <button className="btn" onClick={() => rematch(level)}>↻ Rematch</button>}
+              {opp === 'cpu' && !customSfen && userColor !== null && game.result.winner === userColor && level < BOTS.length && (
+                <button className="btn" onClick={() => rematch(level + 1)}>Next: {BOTS[level].name} →</button>
+              )}
               <button className="btn" onClick={() => { stopEngines(); onNew(); }}>New game</button>
               <button className="btn" onClick={() => setShowResult(false)}>Close</button>
             </div>
