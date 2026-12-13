@@ -132,6 +132,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
         <label className="toggle"><input type="checkbox" checked={s.showLegal} onChange={(e) => settings.set({ showLegal: e.target.checked })} /> Show legal moves</label>
         <label className="toggle"><input type="checkbox" checked={s.coach} onChange={(e) => settings.set({ coach: e.target.checked })} /> Coach: warn me before I blunder (vs computer)</label>
         <label className="toggle"><input type="checkbox" checked={s.threats} onChange={(e) => settings.set({ threats: e.target.checked })} /> Highlight my hanging pieces (vs computer)</label>
+        <label className="toggle"><input type="checkbox" checked={s.roadStyle === 'ascension'} onChange={(e) => settings.set({ roadStyle: e.target.checked ? 'ascension' : 'classic' })} /> Immortal Ascension road (cultivation realms and a mountain map instead of the plain rank ladder)</label>
         <label className="toggle"><input type="checkbox" checked={s.ambient} onChange={(e) => settings.set({ ambient: e.target.checked })} /> Seasonal effects (petals on Sakura, leaves on Momiji, lights on Shinjuku)</label>
         <label className="toggle"><input type="checkbox" checked={s.sound} onChange={(e) => settings.set({ sound: e.target.checked })} /> Sound</label>
         <label className="toggle"><input type="checkbox" checked={s.voice} onChange={(e) => { settings.set({ voice: e.target.checked }); if (e.target.checked) speakMove('７六歩', 0); }} /> Japanese move call-outs (読み上げ), like TV shogi</label>

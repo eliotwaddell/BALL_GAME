@@ -43,6 +43,8 @@ export const settings = createStore('settings', {
   voice: false,
   /** Falling petals / leaves on seasonal themes. */
   ambient: true,
+  /** Road to Meijin look: plain ladder, or the cultivation-journey map. */
+  roadStyle: 'classic' as 'classic' | 'ascension',
   showLegal: true,
   coach: true,
   /** Highlight your undefended pieces that are under attack (vs computer). */

@@ -1,5 +1,7 @@
-import { useEffect, useMemo } from 'react';
-import { progress, openingProgress, todayCounts } from '../store';
+import { useEffect, useMemo, useState } from 'react';
+import { progress, openingProgress, todayCounts, settings } from '../store';
+import { REALMS } from '../learn/realms';
+import { AscensionMap } from '../ui/AscensionMap';
 import { ALL_LESSONS } from '../learn/curriculum';
 import { OPENINGS } from '../learn/openings';
 import { RANKS, currentRankIndex, dailyPlan, reqDone, targetOf, type PathStats, type Requirement } from '../learn/path';
@@ -51,9 +53,21 @@ export function Path() {
   const pr = progress.use();
   const idx = currentRankIndex(s, pr.pathRank ?? 0);
   const earnedBefore = pr.pathRank ?? 0;
+  const st = settings.use();
+  const asc = st.roadStyle === 'ascension';
+  const [breakthrough, setBreakthrough] = useState<number | null>(null);
+  const [sel, setSel] = useState(Math.min(RANKS.length - 1, idx + 1));
   useEffect(() => {
-    if (idx > earnedBefore) progress.set({ pathRank: idx });
+    if (idx > earnedBefore) {
+      progress.set({ pathRank: idx });
+      if (settings.get().roadStyle === 'ascension') setBreakthrough(idx);
+    }
   }, [idx, earnedBefore]);
+  useEffect(() => {
+    if (breakthrough === null) return;
+    const t = setTimeout(() => setBreakthrough(null), 5000);
+    return () => clearTimeout(t);
+  }, [breakthrough]);
   const rank = RANKS[idx];
   const next = RANKS[idx + 1];
   const nextDone = next ? next.reqs.filter((r) => reqDone(r, s)).length : 0;
@@ -63,16 +77,20 @@ export function Path() {
   const planDone = plan.filter((t) => counts[t.key] >= t.target).length;
 
   return (
-    <div className="page path-page">
+    <div className={`page path-page ${asc ? 'asc-page' : ''}`}>
+      <div className="road-style">
+        <button className={!asc ? 'on' : ''} onClick={() => settings.set({ roadStyle: 'classic' })}>Classic</button>
+        <button className={asc ? 'on' : ''} onClick={() => settings.set({ roadStyle: 'ascension' })}>⛰ Immortal Ascension</button>
+      </div>
       <section className="card path-hero">
-        <div className="path-kanji" aria-hidden>{rank.jp}</div>
+        <div className="path-kanji" aria-hidden>{asc ? REALMS[idx].jp : rank.jp}</div>
         <div>
-          <small className="muted">Road to Meijin · your rank</small>
-          <h1>{rank.name}</h1>
-          <p className="muted">{rank.blurb}</p>
+          <small className="muted">{asc ? `Realm ${idx + 1} of ${RANKS.length} · ${rank.name} · ${REALMS[idx].place}` : 'Road to Meijin · your rank'}</small>
+          <h1>{asc ? REALMS[idx].name : rank.name}</h1>
+          <p className="muted">{asc ? REALMS[idx].blurb : rank.blurb}</p>
           {next && (
             <>
-              <div className="row"><div className="progress-bar"><div style={{ width: `${(nextDone / next.reqs.length) * 100}%` }} /></div><small className="muted">{nextDone}/{next.reqs.length} to {next.name}</small></div>
+              <div className="row"><div className="progress-bar"><div style={{ width: `${(nextDone / next.reqs.length) * 100}%` }} /></div><small className="muted">{nextDone}/{next.reqs.length} {asc ? `trials to break through to ${REALMS[idx + 1].name}` : `to ${next.name}`}</small></div>
             </>
           )}
         </div>
@@ -80,7 +98,7 @@ export function Path() {
 
       <div className="path-grid">
         <section className="card">
-          <div className="row between"><h2>Today's training</h2><small className="muted">{planDone}/{plan.length} done</small></div>
+          <div className="row between"><h2>{asc ? 'Daily cultivation' : "Today's training"}</h2><small className="muted">{planDone}/{plan.length} done</small></div>
           <p className="muted small">About 30 minutes. Do this every day and the ranks take care of themselves.</p>
           <div className="plan">
             {plan.map((t) => {
@@ -94,20 +112,30 @@ export function Path() {
               );
             })}
           </div>
-          {planDone === plan.length && <p className="good-text">Daily plan complete. 頑張った! See you tomorrow.</p>}
+          {planDone === plan.length && <p className="good-text">{asc ? 'Your qi is full for today. Rest, and return tomorrow stronger.' : 'Daily plan complete. 頑張った! See you tomorrow.'}</p>}
         </section>
 
         {next ? (
           <section className="card">
-            <div className="row between"><h2>Exam for {next.name} <span className="muted">{next.jp}</span></h2></div>
-            <p className="muted small">{next.blurb}</p>
+            <div className="row between"><h2>{asc ? <>Breakthrough: {REALMS[idx + 1].name} <span className="muted">{REALMS[idx + 1].jp}</span></> : <>Exam for {next.name} <span className="muted">{next.jp}</span></>}</h2></div>
+            <p className="muted small">{asc ? `Pass every trial to break through (${next.name}). ${REALMS[idx + 1].blurb}` : next.blurb}</p>
             <div className="reqs">{next.reqs.map((r) => <ReqRow key={r.id} r={r} s={s} />)}</div>
           </section>
         ) : (
-          <section className="card"><h2>名人</h2><p>You beat full-strength Ryūō and play at 90% accuracy. There is nothing left on this road. Go take the title.</p></section>
+          <section className="card"><h2>{asc ? '登仙' : '名人'}</h2><p>{asc ? 'You have ascended. Full-strength Ryūō has fallen and your play is 90% accurate. The mountain has nothing left to teach you.' : 'You beat full-strength Ryūō and play at 90% accuracy. There is nothing left on this road. Go take the title.'}</p></section>
         )}
       </div>
 
+      {asc ? (
+        <section className="card asc-section">
+          <h2>The mountain 仙途</h2>
+          <div className="asc-layout">
+            <AscensionMap current={idx} selected={sel} onSelect={setSel} />
+            <RealmPanel i={sel} idx={idx} s={s} />
+          </div>
+          <p className="muted small">Realms are earned once and kept: a cultivator never falls back a realm. Bot wins only count from even, unassisted games.</p>
+        </section>
+      ) : (
       <section className="card">
         <h2>The ladder</h2>
         <ol className="ladder">
@@ -125,6 +153,17 @@ export function Path() {
         </ol>
         <p className="muted small">Ranks are earned once and kept. Ratings can dip; your rank never will. Bot wins only count from even, unassisted games (no takebacks, no hints), and a win against a stronger bot also counts for every weaker one.</p>
       </section>
+      )}
+      {breakthrough !== null && (
+        <div className="asc-break" onClick={() => setBreakthrough(null)} role="dialog" aria-label="Breakthrough">
+          <div className="asc-break-inner">
+            <div className="asc-break-kanji">突破</div>
+            <h2>Breakthrough!</h2>
+            <p>You have reached <b>{REALMS[breakthrough].name}</b> {REALMS[breakthrough].jp}</p>
+            <small>{RANKS[breakthrough].name} · {REALMS[breakthrough].place}</small>
+          </div>
+        </div>
+      )}
       <section className="card path-more">
         <h2>More ways to train</h2>
         <div className="learn-links">
@@ -137,6 +176,27 @@ export function Path() {
         </div>
       </section>
       <AchievementGrid />
+    </div>
+  );
+}
+
+function RealmPanel({ i, idx, s }: { i: number; idx: number; s: PathStats }) {
+  const r = REALMS[i], rank = RANKS[i];
+  const state = i <= idx ? 'passed' : i === idx + 1 ? 'next' : 'locked';
+  return (
+    <div className={`asc-panel ${state}`}>
+      <div className="asc-panel-kanji">{r.jp}</div>
+      <h3>{r.name}</h3>
+      <small className="muted">{rank.name} · {r.place}</small>
+      <p>{r.blurb}</p>
+      {i === 0 ? <p className="good-text">Where every journey begins.</p>
+        : state === 'passed' ? <p className="good-text">{i === idx ? '✓ You stand here now.' : '✓ Realm attained.'}</p>
+        : (
+          <>
+            <h4>{state === 'next' ? 'Trials for this breakthrough' : 'Trials (sealed until you reach the realm below)'}</h4>
+            <div className="reqs">{rank.reqs.map((q) => <ReqRow key={q.id} r={q} s={s} />)}</div>
+          </>
+        )}
     </div>
   );
 }
