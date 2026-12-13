@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { progress, openingProgress, dayStreak } from '../store';
 import { ALL_LESSONS } from '../learn/curriculum';
 import { OPENINGS } from '../learn/openings';
+import { CASTLES } from '../learn/castles';
 import { ACHIEVEMENTS, newlyEarned, type AchStats, type Achievement } from '../learn/achievements';
 
 export function achStats(): AchStats {
@@ -22,6 +23,9 @@ export function achStats(): AchStats {
     totalOpenings: OPENINGS.length,
     cardsReviewed: p.deck.reduce((a, c) => a + c.reps + c.lapses, 0),
     pathRank: p.pathRank ?? 0,
+    castlesBuilt: Object.keys(p.castles ?? {}).length,
+    castlesAtPar: CASTLES.filter((c) => (p.castles?.[c.id] ?? 99) <= c.solution.length).length,
+    totalCastles: CASTLES.length,
   };
 }
 

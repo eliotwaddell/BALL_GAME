@@ -27,6 +27,10 @@ export function Learn() {
           <b>📖 Opening trainer</b>
           <span className="muted small">Yagura, Fourth-File Rook, Climbing Silver and more. Learn real openings by playing them.</span>
         </a>
+        <a className="card openings-banner" href="#/castles">
+          <b>🏯 Castle builder</b>
+          <span className="muted small">Build Mino, Yagura, Anaguma and more from scratch. A safe king wins games.</span>
+        </a>
         <a className="card openings-banner" href="#/guide">
           <b>🗒 Cheat sheet</b>
           <span className="muted small">All pieces, promotions, special rules and how to read notation, on one page.</span>
