@@ -12,6 +12,7 @@ import { Engine as JsEngine } from '../ai/engine';
 import { winPercent, classify, gameAccuracy, newCard, type Classification } from '../ai/review';
 import { progress, settings, addCards, saveReview } from '../store';
 import { playClack } from '../sound';
+import { speakMove } from '../voice';
 import { navigate } from '../router';
 import { LishogiImport } from '../ui/LishogiImport';
 
@@ -133,6 +134,7 @@ export function Analysis({ params }: { params: URLSearchParams }) {
     while (game.ply > ply) game.undo();
     game.play(m);
     playClack(cap ? 'capture' : 'move');
+    speakMove(game.records[game.ply - 1].japanese, (game.turn ^ 1) as 0 | 1);
     setReview(null);
     setVersion((v) => v + 1);
     setPly(ply + 1);

@@ -39,6 +39,8 @@ export const settings = createStore('settings', {
   notation: 'western' as NotationStyle,
   sound: true,
   soundPack: 'clack' as SoundPack,
+  /** Read moves aloud in Japanese. */
+  voice: false,
   /** Falling petals / leaves on seasonal themes. */
   ambient: true,
   showLegal: true,

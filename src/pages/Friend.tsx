@@ -6,6 +6,7 @@ import { SENTE, GOTE, STARTPOS, type Color, type Move } from '../shogi/position'
 import { usiToMove } from '../shogi/notation';
 import { createStore } from '../store';
 import { playClack } from '../sound';
+import { speakMove } from '../voice';
 import { navigate } from '../router';
 
 /**
@@ -128,6 +129,7 @@ function FriendGame({ initial }: { initial: Link }) {
     const g2 = buildGame(link);
     const rec = g2.play(m);
     playClack(rec.check ? 'check' : 'move');
+    speakMove(rec.japanese, (g2.turn ^ 1) as 0 | 1);
     update({ ...link, names, moves: [...link.moves, rec.usi] });
     setJustMoved(true);
   };

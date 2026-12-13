@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { settings, type PieceStyle, type UiTheme, type BoardTheme, type PieceSkin, type SoundPack } from '../store';
 import { playClack } from '../sound';
+import { speakMove } from '../voice';
 import { PieceSvg } from '../ui/Piece';
 import { R, B, G, K } from '../shogi/position';
 
@@ -133,6 +134,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
         <label className="toggle"><input type="checkbox" checked={s.threats} onChange={(e) => settings.set({ threats: e.target.checked })} /> Highlight my hanging pieces (vs computer)</label>
         <label className="toggle"><input type="checkbox" checked={s.ambient} onChange={(e) => settings.set({ ambient: e.target.checked })} /> Seasonal effects (petals on Sakura, leaves on Momiji, lights on Shinjuku)</label>
         <label className="toggle"><input type="checkbox" checked={s.sound} onChange={(e) => settings.set({ sound: e.target.checked })} /> Sound</label>
+        <label className="toggle"><input type="checkbox" checked={s.voice} onChange={(e) => { settings.set({ voice: e.target.checked }); if (e.target.checked) speakMove('７六歩', 0); }} /> Japanese move call-outs (読み上げ), like TV shogi</label>
         {s.sound && (
           <div className="seg sound-seg">
             {([['clack', 'Wood clack'], ['pachi', 'Pro "pachi!"'], ['soft', 'Soft tap']] as [SoundPack, string][]).map(([id, label]) => (

@@ -11,6 +11,7 @@ import { winPercent } from '../ai/review';
 import { MoveList } from '../ui/MoveList';
 import { settings, saveGame, progress, bumpDaily } from '../store';
 import { playClack } from '../sound';
+import { speakMove } from '../voice';
 import { navigate } from '../router';
 import { TIME_CONTROLS, useClock, formatClock, type TimeControl } from '../ui/clock';
 
@@ -223,6 +224,8 @@ function GameView({ opp, level, color, handicap, sfen: customSfen, tc: tcId, onN
   const sound = (m: Move, captured: boolean) => {
     void m;
     playClack(game.pos.inCheck() ? 'check' : captured ? 'capture' : 'move');
+    const rec = game.records[game.records.length - 1];
+    if (rec) speakMove(rec.japanese, (game.turn ^ 1) as 0 | 1);
   };
 
   const play = (m: Move) => {
