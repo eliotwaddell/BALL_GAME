@@ -12,6 +12,7 @@ import { Play } from './pages/Play';
 import { Learn } from './pages/Learn';
 import { Lesson } from './pages/Lesson';
 import { SettingsPanel } from './pages/Settings';
+import { Ambient } from './ui/Ambient';
 
 const NAV = [
   ['/', 'Home', '⌂'],
@@ -39,6 +40,7 @@ export function App() {
   else page = <Home />;
   return (
     <div className="app">
+      <Ambient />
       <header className="topbar">
         <a className="logo" href="#/"><span className="logo-koma">将</span>shogi<span className="dot">.moe</span></a>
         <nav className="nav">

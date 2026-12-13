@@ -25,8 +25,9 @@ export function createStore<T>(key: string, initial: T) {
 export type PieceStyle = 'classic' | 'guided' | 'western' | 'traditional';
 export type NotationStyle = 'western' | 'japanese';
 
-export type UiTheme = 'auto' | 'night' | 'day' | 'sakura' | 'matcha' | 'sumi' | 'ocean';
-export type BoardTheme = 'kaya' | 'hinoki' | 'walnut' | 'paper' | 'ice' | 'green' | 'midnight';
+export type UiTheme = 'auto' | 'night' | 'day' | 'sakura' | 'matcha' | 'sumi' | 'ocean' | 'momiji' | 'shinjuku' | 'washi';
+export type BoardTheme = 'kaya' | 'hinoki' | 'walnut' | 'cherry' | 'paper' | 'marble' | 'slate' | 'ice' | 'green' | 'midnight';
+export type SoundPack = 'clack' | 'pachi' | 'soft';
 export type PieceSkin = 'classic' | 'ivory' | 'dark' | 'sakura' | 'jade' | 'boxwood' | 'lacquer' | 'gold' | 'neon';
 
 export const settings = createStore('settings', {
@@ -37,6 +38,9 @@ export const settings = createStore('settings', {
   pieceStyle: 'guided' as PieceStyle,
   notation: 'western' as NotationStyle,
   sound: true,
+  soundPack: 'clack' as SoundPack,
+  /** Falling petals / leaves on seasonal themes. */
+  ambient: true,
   showLegal: true,
   coach: true,
   /** Highlight your undefended pieces that are under attack (vs computer). */
@@ -161,6 +165,7 @@ export function applyTheme() {
     el.dataset.theme = theme;
     el.dataset.board = s.boardTheme;
     el.dataset.pieces = s.pieceSkin;
+    el.dataset.ambient = s.ambient ? 'on' : 'off';
     const bg = getComputedStyle(el).getPropertyValue('--bg').trim();
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg || '#17141f');
   };

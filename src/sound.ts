@@ -27,18 +27,43 @@ export function playClack(kind: 'move' | 'capture' | 'check' | 'good' | 'bad' = 
       });
       return;
     }
-    const len = 0.09;
+    const pack = st.soundPack ?? 'clack';
+    const len = pack === 'soft' ? 0.14 : pack === 'pachi' ? 0.07 : 0.09;
     const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * len), ctx.sampleRate);
     const data = buf.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 6);
+    const decay = pack === 'soft' ? 3 : pack === 'pachi' ? 9 : 6;
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, decay);
     const src = ctx.createBufferSource();
     src.buffer = buf;
     const filt = ctx.createBiquadFilter();
-    filt.type = 'bandpass';
-    filt.frequency.value = kind === 'capture' ? 900 : kind === 'check' ? 1500 : 1200;
-    filt.Q.value = 4;
     const g = ctx.createGain();
-    g.gain.value = kind === 'capture' ? 1.6 : 1.1;
+    if (pack === 'soft') {
+      // a gentle felt-tip tap
+      filt.type = 'lowpass';
+      filt.frequency.value = kind === 'capture' ? 700 : 520;
+      g.gain.value = kind === 'capture' ? 0.9 : 0.6;
+    } else if (pack === 'pachi') {
+      // the sharp "pachi!" of a koma slapped onto a thick kaya board: bright snap + a wooden body thump
+      filt.type = 'bandpass';
+      filt.frequency.value = kind === 'capture' ? 2200 : kind === 'check' ? 3000 : 2600;
+      filt.Q.value = 2.5;
+      g.gain.value = kind === 'capture' ? 2.4 : 1.8;
+      const o = ctx.createOscillator(), og = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(kind === 'capture' ? 150 : 190, t);
+      o.frequency.exponentialRampToValueAtTime(90, t + 0.12);
+      og.gain.setValueAtTime(0.0001, t);
+      og.gain.exponentialRampToValueAtTime(kind === 'capture' ? 0.55 : 0.4, t + 0.004);
+      og.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+      o.connect(og).connect(ctx.destination);
+      o.start(t);
+      o.stop(t + 0.16);
+    } else {
+      filt.type = 'bandpass';
+      filt.frequency.value = kind === 'capture' ? 900 : kind === 'check' ? 1500 : 1200;
+      filt.Q.value = 4;
+      g.gain.value = kind === 'capture' ? 1.6 : 1.1;
+    }
     src.connect(filt).connect(g).connect(ctx.destination);
     src.start(t);
   } catch { /* audio unavailable */ }

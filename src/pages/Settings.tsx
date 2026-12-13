@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import { settings, type PieceStyle, type UiTheme, type BoardTheme, type PieceSkin } from '../store';
+import { settings, type PieceStyle, type UiTheme, type BoardTheme, type PieceSkin, type SoundPack } from '../store';
+import { playClack } from '../sound';
 import { PieceSvg } from '../ui/Piece';
 import { R, B, G, K } from '../shogi/position';
 
@@ -11,17 +12,35 @@ const UI_THEMES: [UiTheme, string, string[]][] = [
   ['matcha', 'Matcha', ['#121a15', '#9ccc65']],
   ['ocean', 'Ocean', ['#0d1726', '#4fc3f7']],
   ['sumi', 'Sumi ink', ['#0b0b0c', '#e8e8e8']],
+  ['momiji', 'Momiji', ['#1a1110', '#ff6a3d']],
+  ['shinjuku', 'Shinjuku', ['#090916', '#ff2bd6']],
+  ['washi', 'Washi', ['#f3eee2', '#b5322a']],
 ];
 const BOARDS: [BoardTheme, string, string][] = [
   ['kaya', 'Kaya', 'radial-gradient(ellipse at 30% 20%, #f1cf8f, #e8c17d 55%, #dcae62)'],
   ['hinoki', 'Hinoki', 'linear-gradient(160deg, #fbecc8, #e9cc90)'],
   ['walnut', 'Walnut', 'linear-gradient(160deg, #8a5a36, #5a371f)'],
+  ['cherry', 'Sakura wood', 'linear-gradient(160deg, #e2a383, #b8704f)'],
   ['paper', 'Tsume book', '#fbfaf6'],
+  ['marble', 'Marble', 'linear-gradient(118deg, #fff 38%, #c9c9d3 40%, #fff 42%, #e6e5eb)'],
+  ['slate', 'Slate', 'linear-gradient(160deg, #434a54, #22262c)'],
   ['ice', 'Ice', 'linear-gradient(160deg, #e7f1fb, #c9def3)'],
   ['green', 'Felt', 'linear-gradient(160deg, #a9c97f, #86ad5a)'],
   ['midnight', 'Midnight', 'radial-gradient(ellipse at 30% 20%, #2b2240, #1b1528 70%)'],
 ];
 const SKINS: [PieceSkin, string][] = [['classic', 'Classic'], ['ivory', 'Ivory'], ['dark', 'Kuro'], ['sakura', 'Sakura'], ['jade', 'Jade'], ['boxwood', 'Tsuge'], ['lacquer', 'Urushi'], ['gold', 'Gold leaf'], ['neon', 'Neon']];
+
+/** One-click combinations of site theme, board and piece colours. */
+const SETS: { id: string; name: string; desc: string; theme: UiTheme; board: BoardTheme; skin: PieceSkin }[] = [
+  { id: 'tournament', name: 'Tournament', desc: 'Kaya board, boxwood koma', theme: 'day', board: 'kaya', skin: 'boxwood' },
+  { id: 'hanami', name: 'Hanami', desc: 'Cherry blossom season', theme: 'sakura', board: 'cherry', skin: 'sakura' },
+  { id: 'momiji', name: 'Momiji', desc: 'Autumn leaves, red lacquer', theme: 'momiji', board: 'walnut', skin: 'lacquer' },
+  { id: 'shinjuku', name: 'Shinjuku', desc: 'Neon city at 3am', theme: 'shinjuku', board: 'midnight', skin: 'neon' },
+  { id: 'sumie', name: 'Sumi-e', desc: 'Ink on washi paper', theme: 'washi', board: 'paper', skin: 'ivory' },
+  { id: 'temple', name: 'Temple', desc: 'Gold leaf on slate', theme: 'sumi', board: 'slate', skin: 'gold' },
+  { id: 'tea', name: 'Tea house', desc: 'Matcha and hinoki', theme: 'matcha', board: 'hinoki', skin: 'jade' },
+  { id: 'winter', name: 'Fuyu', desc: 'Ice and marble', theme: 'ocean', board: 'marble', skin: 'ivory' },
+];
 
 export function SettingsPanel({ onClose }: { onClose: () => void }) {
   const s = settings.use();
@@ -42,7 +61,25 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
       <div className="modal settings-modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-head"><h2>Settings</h2><button className="icon-btn" onClick={onClose}>✕</button></div>
 
-        <h3>Theme</h3>
+        <h3>Theme sets</h3>
+        <div className="sets">
+          {SETS.map((t) => {
+            const on = s.theme === t.theme && s.boardTheme === t.board && s.pieceSkin === t.skin;
+            return (
+              <button key={t.id} className={`set-btn ${on ? 'on' : ''}`} onClick={() => settings.set({ theme: t.theme, boardTheme: t.board, pieceSkin: t.skin })}>
+                <span className="set-preview" data-theme={t.theme} style={{ background: 'var(--bg)' }}>
+                  <span className="set-board" data-board={t.board} style={{ background: 'var(--board-bg)', border: '2px solid var(--board-edge)' }}>
+                    <span data-pieces={t.skin} style={{ display: 'flex' }}><PieceSvg type={K} gote={false} style="classic" size={30} /></span>
+                  </span>
+                  <i style={{ position: 'absolute', right: 8, bottom: 8, width: 10, height: 10, borderRadius: 99, background: 'var(--accent)' }} />
+                </span>
+                <b>{t.name}</b><small>{t.desc}</small>
+              </button>
+            );
+          })}
+        </div>
+
+        <h3>Site theme</h3>
         <div className="swatches">
           {UI_THEMES.map(([id, name, [bg, acc]]) => (
             <button key={id} className={`swatch ${s.theme === id ? 'on' : ''}`} onClick={() => settings.set({ theme: id })}>
@@ -94,7 +131,15 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
         <label className="toggle"><input type="checkbox" checked={s.showLegal} onChange={(e) => settings.set({ showLegal: e.target.checked })} /> Show legal moves</label>
         <label className="toggle"><input type="checkbox" checked={s.coach} onChange={(e) => settings.set({ coach: e.target.checked })} /> Coach: warn me before I blunder (vs computer)</label>
         <label className="toggle"><input type="checkbox" checked={s.threats} onChange={(e) => settings.set({ threats: e.target.checked })} /> Highlight my hanging pieces (vs computer)</label>
+        <label className="toggle"><input type="checkbox" checked={s.ambient} onChange={(e) => settings.set({ ambient: e.target.checked })} /> Seasonal effects (petals on Sakura, leaves on Momiji, lights on Shinjuku)</label>
         <label className="toggle"><input type="checkbox" checked={s.sound} onChange={(e) => settings.set({ sound: e.target.checked })} /> Sound</label>
+        {s.sound && (
+          <div className="seg sound-seg">
+            {([['clack', 'Wood clack'], ['pachi', 'Pro "pachi!"'], ['soft', 'Soft tap']] as [SoundPack, string][]).map(([id, label]) => (
+              <button key={id} className={s.soundPack === id ? 'on' : ''} onClick={() => { settings.set({ soundPack: id }); setTimeout(() => playClack('move'), 0); }}>{label}</button>
+            ))}
+          </div>
+        )}
         <label className="toggle"><input type="checkbox" checked={s.haptics} onChange={(e) => settings.set({ haptics: e.target.checked })} /> Vibration on moves (phones)</label>
         <h3>Your data</h3>
         <p className="muted small">Progress, games and settings are stored only in this browser. Back them up to move to another device.</p>
