@@ -17,6 +17,8 @@ export interface AchStats {
   pathRank: number;
   castlesAtPar: number;
   castlesBuilt: number;
+  ladderBest: number;
+  ladderLen: number;
   totalCastles: number;
 }
 
@@ -58,6 +60,8 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'openingAll', icon: '📚', name: 'Walking joseki', desc: 'Master every opening line', test: (s) => s.openingsMastered >= s.totalOpenings },
   { id: 'castle1', icon: '🏯', name: 'Home sweet home', desc: 'Build your first castle', test: (s) => s.castlesBuilt >= 1 },
   { id: 'castleAll', icon: '🏰', name: 'Master builder', desc: 'Build every castle at par', test: (s) => s.castlesAtPar >= s.totalCastles },
+  { id: 'ladder3', icon: '🪜', name: 'Teaching games', desc: 'Clear 3 stages of the handicap ladder', test: (s) => s.ladderBest >= 3 },
+  { id: 'ladderAll', icon: '🎌', name: 'Graduation', desc: 'Climb the whole handicap ladder against one teacher', test: (s) => s.ladderBest >= s.ladderLen },
   { id: 'cards50', icon: '♻️', name: 'Never again', desc: 'Drill 50 of your own mistakes', test: (s) => s.cardsReviewed >= 50 },
   { id: 'shodan', icon: '🥇', name: 'Black belt', desc: 'Reach Shodan on the Road to Meijin', test: (s) => s.pathRank >= 6 },
   { id: 'meijin', icon: '👑', name: 'Meijin', desc: 'Reach the end of the Road', test: (s) => s.pathRank >= 10 },

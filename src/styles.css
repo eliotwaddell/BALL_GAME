@@ -664,3 +664,4 @@ svg.castle-thumb { flex: none; border-radius: 4px; border: 2px solid var(--board
 .ct-sq { fill: none; stroke: var(--wood-line); stroke-width: 0.6; }
 .ct-tgt { fill: rgba(70, 200, 120, 0.35); stroke: var(--wood-line); stroke-width: 0.6; }
 .ct-pc { font-size: 12px; font-weight: 700; fill: #1d1a24; }
+.hc-ladder .ladder-jp { min-width: 5em; }

@@ -85,6 +85,8 @@ export const progress = createStore('progress', {
   botWins: {} as Record<number, number>,
   /** Daily puzzle results by local date: emoji marks per attempt, attempts, solved. */
   dailyLog: {} as Record<string, DailyResult>,
+  /** Handicap ladder: unassisted wins receiving a handicap, keyed 'level:handicap'. */
+  handicapWins: {} as Record<string, number>,
   /** Castle builder: fewest moves used to build each castle. */
   castles: {} as Record<string, number>,
   /** Unlocked achievements: id -> time unlocked. */

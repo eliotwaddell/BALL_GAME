@@ -3,6 +3,7 @@ import { progress, openingProgress, dayStreak } from '../store';
 import { ALL_LESSONS } from '../learn/curriculum';
 import { OPENINGS } from '../learn/openings';
 import { CASTLES } from '../learn/castles';
+import { LADDER, ladderCleared } from '../learn/ladder';
 import { ACHIEVEMENTS, newlyEarned, type AchStats, type Achievement } from '../learn/achievements';
 
 export function achStats(): AchStats {
@@ -26,6 +27,8 @@ export function achStats(): AchStats {
     castlesBuilt: Object.keys(p.castles ?? {}).length,
     castlesAtPar: CASTLES.filter((c) => (p.castles?.[c.id] ?? 99) <= c.solution.length).length,
     totalCastles: CASTLES.length,
+    ladderBest: Math.max(...[3, 4, 5, 6, 7].map((l) => ladderCleared(l, p.handicapWins ?? {}, p.botWins ?? {}))),
+    ladderLen: LADDER.length,
   };
 }
 

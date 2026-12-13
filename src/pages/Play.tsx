@@ -81,6 +81,7 @@ function Setup({ onStart }: { onStart: (s: { opp: Opp; level: number; color: Col
           </>
         )}
         <h3>Handicap <small className="muted">(komaochi, the traditional way to teach)</small></h3>
+        <p className="small"><a href="#/ladder">駒落ち Handicap ladder →</a> <span className="muted">climb from 6-piece to even against one teacher.</span></p>
         <div className="handicaps">
           {HANDICAPS.map((h) => (
             <button key={h.id} className={`chip ${handicap === h.id ? 'on' : ''}`} onClick={() => setHandicap(h.id)} title={h.note}>{h.name}</button>
@@ -219,6 +220,12 @@ function GameView({ opp, level, color, handicap, sfen: customSfen, tc: tcId, onN
         const botWins = score === 1 ? { ...p.botWins, [lvl.id]: (p.botWins[lvl.id] ?? 0) + 1 } : p.botWins;
         return { botWins, playRating: r, ratedGames: p.ratedGames + 1, ratingHistory: [...p.ratingHistory, { t: Date.now(), r: Math.round(r) }].slice(-200) };
       });
+    }
+    // Handicap ladder: an unassisted win while receiving a handicap from the computer.
+    if (opp === 'cpu' && handicap !== 'even' && !customSfen && !unrated.current && userColor === SENTE && game.result.winner === SENTE && game.ply >= 8) {
+      unrated.current = true;
+      const key = `${lvl.id}:${handicap}`;
+      progress.set((p) => ({ handicapWins: { ...p.handicapWins, [key]: (p.handicapWins?.[key] ?? 0) + 1 } }));
     }
   };
 

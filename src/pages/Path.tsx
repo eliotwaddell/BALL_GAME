@@ -125,6 +125,14 @@ export function Path() {
         </ol>
         <p className="muted small">Ranks are earned once and kept. Ratings can dip; your rank never will. Bot wins only count from even, unassisted games (no takebacks, no hints), and a win against a stronger bot also counts for every weaker one.</p>
       </section>
+      <section className="card path-more">
+        <h2>More ways to train</h2>
+        <div className="learn-links">
+          <a className="card openings-banner" href="#/ladder"><b>駒落ち Handicap ladder</b><span className="muted small">Beat a teacher at 6-piece, 4-piece, 2-piece… up to even.</span></a>
+          <a className="card openings-banner" href="#/castles"><b>🏯 Castle builder</b><span className="muted small">Build Mino, Yagura and Anaguma from scratch.</span></a>
+          <a className="card openings-banner" href="#/openings"><b>📖 Opening trainer</b><span className="muted small">Learn the book lines by playing them.</span></a>
+        </div>
+      </section>
       <AchievementGrid />
     </div>
   );
