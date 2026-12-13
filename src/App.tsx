@@ -5,6 +5,7 @@ const Analysis = lazy(() => import('./pages/Analysis').then((m) => ({ default: m
 const Editor = lazy(() => import('./pages/Editor').then((m) => ({ default: m.Editor })));
 const Openings = lazy(() => import('./pages/Openings').then((m) => ({ default: m.Openings })));
 const Path = lazy(() => import('./pages/Path').then((m) => ({ default: m.Path })));
+const Friend = lazy(() => import('./pages/Friend').then((m) => ({ default: m.Friend })));
 const Guide = lazy(() => import('./pages/Guide').then((m) => ({ default: m.Guide })));
 import { useRoute } from './router';
 import { Home } from './pages/Home';
@@ -35,6 +36,7 @@ export function App() {
   else if (section === '/analysis') page = <Analysis key={params.toString()} params={params} />;
   else if (section === '/guide') page = <Guide />;
   else if (section === '/path') page = <Path />;
+  else if (section === '/friend') page = <Friend key={params.get('g') ?? ''} params={params} />;
   else if (section === '/openings') page = <Openings key={params.toString()} params={params} />;
   else if (section === '/editor') page = <Editor key={params.toString()} params={params} />;
   else page = <Home />;
@@ -45,7 +47,7 @@ export function App() {
         <a className="logo" href="#/"><span className="logo-koma">将</span>shogi<span className="dot">.moe</span></a>
         <nav className="nav">
           {NAV.map(([href, label, icon]) => (
-            <a key={href} href={'#' + href} className={section === href || (href === '/analysis' && section === '/editor') || (href === '/learn' && (section === '/openings' || section === '/guide')) ? 'active' : ''}>
+            <a key={href} href={'#' + href} className={section === href || (href === '/analysis' && section === '/editor') || (href === '/learn' && (section === '/openings' || section === '/guide')) || (href === '/play' && section === '/friend') ? 'active' : ''}>
               <span className="nav-icon">{icon}</span><span className="nav-label">{label}</span>
             </a>
           ))}

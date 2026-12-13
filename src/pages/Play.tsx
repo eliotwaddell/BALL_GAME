@@ -63,7 +63,7 @@ function Setup({ onStart }: { onStart: (s: { opp: Opp; level: number; color: Col
         <div className="seg">
           <button className={opp === 'cpu' ? 'on' : ''} onClick={() => setOpp('cpu')}>Computer</button>
           <button className={opp === 'local' ? 'on' : ''} onClick={() => setOpp('local')}>Friend (same device)</button>
-          <button disabled title="Coming soon">Online <small>soon</small></button>
+          <button onClick={() => navigate('/friend')}>Friend by link 🔗</button>
         </div>
         {opp === 'cpu' && (
           <>
