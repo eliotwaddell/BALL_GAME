@@ -103,8 +103,8 @@ built.sort((x, y) => y.score - x.score);
 const perStyle: Record<string, number> = {};
 const picked = [];
 for (const b of built) {
-  const k = b.g.title.split(':')[0];
-  if ((perStyle[k] ?? 0) >= 4) continue;
+  const k = b.g.title;
+  if ((perStyle[k] ?? 0) >= 2 || b.g.notes.length > 12) continue;
   perStyle[k] = (perStyle[k] ?? 0) + 1;
   picked.push(b.g);
   if (picked.length >= +countArg) break;
