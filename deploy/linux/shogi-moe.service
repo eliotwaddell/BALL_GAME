@@ -1,0 +1,15 @@
+# systemd unit (Linux). Edit User and WorkingDirectory, then:
+#   sudo cp deploy/linux/shogi-moe.service /etc/systemd/system/ && sudo systemctl enable --now shogi-moe
+[Unit]
+Description=shogi.moe server
+After=network-online.target
+
+[Service]
+User=YOUR_USER
+WorkingDirectory=/home/YOUR_USER/BALL_GAME
+ExecStart=/usr/bin/env node server/index.mjs
+Restart=always
+Environment=PORT=8787
+
+[Install]
+WantedBy=multi-user.target

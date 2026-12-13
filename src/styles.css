@@ -74,7 +74,8 @@ p { line-height: 1.55; }
 .main { flex: 1; padding: 18px; }
 
 @media (max-width: 720px) {
-  .topbar { gap: 8px; padding: 8px 12px; }
+  /* backdrop-filter would make the topbar the containing block of the fixed bottom nav */
+  .topbar { gap: 8px; padding: 8px 12px; backdrop-filter: none; background: var(--panel); }
   .nav { position: fixed; bottom: 0; left: 0; right: 0; margin: 0; justify-content: space-around; background: var(--panel); border-top: 1px solid var(--line); padding: 6px 4px; padding-bottom: max(6px, env(safe-area-inset-bottom)); z-index: 30; }
   .nav a { flex-direction: column; gap: 2px; font-size: 0.7rem; padding: 4px 8px; }
   .nav-icon { font-size: 1.25rem; }
@@ -766,3 +767,22 @@ svg.castle-thumb { flex: none; border-radius: 4px; border: 2px solid var(--board
 @media (prefers-reduced-motion: reduce) {
   .asc-cloud, .asc-qi, .asc-rays, .asc-halo, .asc-fall, .asc-bolt, .asc-pulse, .asc-you { animation: none; }
 }
+
+/* accounts */
+.account-chip { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--text); font-size: .85rem; padding: 4px 10px 4px 4px; border-radius: 99px; background: var(--panel2); margin-left: 6px; white-space: nowrap; }
+.account-chip span { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); font-weight: 800; font-size: .8rem; }
+.account-chip.out { padding: 6px 12px; background: var(--accent); color: var(--on-accent); }
+.account-chip b { max-width: 9em; overflow: hidden; text-overflow: ellipsis; }
+.account-page { display: grid; place-items: start center; padding-top: 24px; }
+.account-card { width: min(440px, 100%); padding: 26px; }
+.account-card h1 { margin: 6px 0 4px; }
+.account-avatar { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); font-size: 1.6rem; font-weight: 900; }
+.account-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 99px; background: var(--panel2); margin-bottom: 16px; }
+.account-tabs button { flex: 1; border: 0; background: none; font: inherit; font-weight: 700; padding: 8px; border-radius: 99px; cursor: pointer; color: var(--text-2); }
+.account-tabs button.on { background: var(--panel); color: var(--text); box-shadow: 0 1px 3px var(--shadow); }
+.account-form { display: flex; flex-direction: column; gap: 12px; }
+.account-form label { display: flex; flex-direction: column; gap: 4px; font-size: .85rem; font-weight: 600; color: var(--text-2); }
+.account-form input { font: inherit; font-size: 1rem; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); }
+.account-form input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (max-width: 820px) { .account-chip b { display: none; } .account-chip { padding: 4px; } .account-chip.out b { display: inline; } .account-chip.out { padding: 6px 10px; } }
+@media (max-width: 720px) { .account-chip { margin-left: auto; } .account-chip + .icon-btn { margin-left: 4px; } }

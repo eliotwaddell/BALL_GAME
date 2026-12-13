@@ -25,6 +25,7 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.includes('/api/')) return; // accounts: always live, never cached
   if (req.cache === 'only-if-cached' && req.mode !== 'same-origin') return;
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);

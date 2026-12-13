@@ -18,6 +18,10 @@ import { Lesson } from './pages/Lesson';
 import { SettingsPanel } from './pages/Settings';
 import { Ambient } from './ui/Ambient';
 import { AchievementWatcher } from './ui/Achievements';
+import { initAccount, useAccount } from './account';
+import { Account } from './pages/Account';
+
+initAccount();
 
 const NAV = [
   ['/', 'Home', '⌂'],
@@ -41,6 +45,7 @@ export function App() {
   else if (section === '/guide') page = <Guide />;
   else if (section === '/path') page = <Path />;
   else if (section === '/ladder') page = <Ladder />;
+  else if (section === '/account') page = <Account />;
   else if (section === '/library') page = <Library key={params.toString()} params={params} />;
   else if (section === '/castles') page = <Castles key={params.toString()} params={params} />;
   else if (section === '/friend') page = <Friend key={params.get('g') ?? ''} params={params} />;
@@ -60,10 +65,18 @@ export function App() {
             </a>
           ))}
         </nav>
+        <AccountChip />
         <button className="icon-btn" onClick={() => setShowSettings(true)} aria-label="Settings">⚙</button>
       </header>
       <main className="main"><Suspense fallback={<div className="page muted">Loading…</div>}>{page}</Suspense></main>
       {showSettings && <SettingsPanel onClose={() => setShowSettings(false)} />}
     </div>
   );
+}
+
+function AccountChip() {
+  const a = useAccount();
+  if (a.status === 'signedin') return <a className="account-chip" href="#/account" title={`Signed in as ${a.user}`}><span>{a.user?.slice(0, 1).toUpperCase()}</span><b>{a.user}</b></a>;
+  if (a.status === 'signedout') return <a className="account-chip out" href="#/account"><b>Sign in</b></a>;
+  return null;
 }

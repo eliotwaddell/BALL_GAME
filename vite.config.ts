@@ -11,6 +11,7 @@ export default defineConfig({
   plugins: [react()],
   base: './',
   worker: { format: 'es' },
-  server: { headers: isolation },
+  // accounts API (server/index.mjs) when running `npm run serve` alongside `npm run dev`
+  server: { headers: isolation, proxy: { '/api': 'http://127.0.0.1:8787' } },
   preview: { headers: isolation },
 });

@@ -32,6 +32,8 @@ npm test             # rules engine (perft), KIF, curriculum validation
 npm run build        # static site in dist/ — deploy anywhere (Cloudflare Pages, Netlify, …)
 ```
 
+**Accounts / self-hosting:** `npm run build && npm run serve` runs the site with accounts and progress sync on one small Node server. See [SELF-HOSTING.md](SELF-HOSTING.md) for putting it online from your own PC with a Cloudflare Tunnel.
+
 The engine needs `SharedArrayBuffer`, i.e. cross-origin isolation. `public/_headers` sets COOP/COEP on Cloudflare Pages / Netlify; elsewhere the service worker takes care of it. If the engine cannot start (old browser, no WASM SIMD), the app falls back to the built-in JavaScript engine.
 
 Regenerate puzzles (parallelize with different seeds, then merge):
