@@ -514,3 +514,48 @@ kbd { font-family: ui-monospace, monospace; font-size: .8em; padding: 0 5px; bor
 .insight-advice { margin: 14px 0 0; }
 .insight-advice a { color: var(--accent); font-weight: 600; }
 @media (max-width: 640px) { .insight-grid { grid-template-columns: 1fr 1fr; } .phase-bars { grid-column: 1 / -1; } }
+
+/* Road to Meijin */
+.path-hero { display: flex; gap: 22px; align-items: center; margin-bottom: 16px; background: linear-gradient(120deg, var(--panel), var(--panel2)); }
+.path-hero h1 { margin: 2px 0 4px; font-size: 2.2rem; }
+.path-hero p { margin: 0 0 10px; }
+.path-hero > div:last-child { flex: 1; min-width: 0; }
+.path-hero .row { align-items: center; gap: 10px; }
+.path-kanji { font-family: 'Noto Serif JP', 'Yu Mincho', serif; font-size: 2.6rem; font-weight: 900; color: var(--accent); line-height: 1; flex: none; white-space: nowrap; text-shadow: 0 0 24px rgba(255, 122, 162, 0.35); }
+.path-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+.path-grid h2 { margin: 0; }
+.plan, .reqs { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.plan-item, .req { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; color: var(--text); background: var(--panel2); }
+.plan-item:hover, .req:hover { border-color: var(--accent); }
+.plan-item > span:nth-child(2) { flex: 1; }
+.req-check { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-size: 0.8rem; font-weight: 800; color: var(--on-accent); }
+.done .req-check { background: var(--good); border-color: var(--good); }
+.plan-item.done > span:nth-child(2) { text-decoration: line-through; color: var(--muted); }
+.req-label { flex: 1; min-width: 0; }
+.req-bar { width: 80px; height: 6px; background: var(--panel); border-radius: 99px; overflow: hidden; flex: none; }
+.req-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+.req.done .req-bar i { background: var(--good); }
+.req-val { font-size: 0.8rem; color: var(--muted); min-width: 84px; text-align: right; font-variant-numeric: tabular-nums; }
+.req.done .req-val { color: var(--good); }
+.ladder { list-style: none; padding: 0; margin: 10px 0; display: flex; flex-direction: column; gap: 6px; }
+.ladder li { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border-radius: 12px; border: 1px solid transparent; }
+.ladder li > div { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ladder li > div > b { display: flex; gap: 8px; align-items: center; }
+.ladder-jp { font-family: 'Noto Serif JP', 'Yu Mincho', serif; font-weight: 800; font-size: 1.1rem; min-width: 3.4em; text-align: center; color: var(--muted); }
+.ladder-reqs { font-size: 0.75rem; opacity: 0.75; }
+.ladder-mark { font-weight: 800; color: var(--muted); }
+.ladder li.passed .ladder-jp, .ladder li.passed .ladder-mark { color: var(--good); }
+.ladder li.current { border-color: var(--accent); background: rgba(255, 122, 162, 0.1); }
+.ladder li.current .ladder-jp { color: var(--accent); }
+.ladder li.next { border-color: var(--line); }
+.ladder li.locked { opacity: 0.6; }
+.ladder .pill { font-size: 0.7rem; padding: 2px 8px; border-radius: 99px; background: var(--accent); color: var(--on-accent); font-weight: 700; }
+.path-tile b { font-size: 1.6rem; }
+@media (max-width: 800px) {
+  .path-grid { grid-template-columns: 1fr; }
+  .path-hero { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .path-hero > div:last-child { width: 100%; }
+  .path-kanji { font-size: 1.8rem; }
+  .path-hero h1 { font-size: 1.7rem; }
+  .req-bar { display: none; }
+}

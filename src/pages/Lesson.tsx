@@ -6,7 +6,7 @@ import { Rich } from '../ui/Rich';
 import { Position, Move, moveTo, isDrop } from '../shogi/position';
 import { moveToUsi, usiToSq } from '../shogi/notation';
 import { TsumeSolver } from '../shogi/tsume';
-import { progress } from '../store';
+import { progress, bumpDaily } from '../store';
 import { playClack } from '../sound';
 import { navigate } from '../router';
 
@@ -26,6 +26,7 @@ export function Lesson({ id }: { id: string }) {
       lessonsDone: { ...p.lessonsDone, [id]: Math.max(p.lessonsDone[id] ?? 0, stars) },
       xp: p.xp + (p.lessonsDone[id] ? 5 : 20 + stars * 5),
     }));
+    bumpDaily('lessons');
     playClack('good');
     setFinished(true);
   };

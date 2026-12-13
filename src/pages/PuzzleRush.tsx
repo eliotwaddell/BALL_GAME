@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { PUZZLES, type Puzzle } from './Puzzles';
 import { TsumeBoard } from '../ui/TsumeBoard';
-import { progress } from '../store';
+import { progress, bumpDaily } from '../store';
 import { playClack } from '../sound';
 
 const DURATION = 180;
@@ -43,6 +43,7 @@ export function PuzzleRush() {
   };
   const end = () => {
     setPhase('over');
+    bumpDaily('rush');
     playClack('good');
     progress.set((p) => ({ rushBest: Math.max(p.rushBest, score), xp: p.xp + score * 2 }));
   };

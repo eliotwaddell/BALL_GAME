@@ -19,6 +19,10 @@ export function Learn() {
         <div className="xp-badge"><b>{pr.xp}</b><small>XP</small></div>
       </div>
       <div className="learn-links">
+        <a className="card openings-banner" href="#/path">
+          <b>道 Road to Meijin</b>
+          <span className="muted small">Rank exams from 30 kyu to Meijin, plus a daily training plan built for your level.</span>
+        </a>
         <a className="card openings-banner" href="#/openings">
           <b>📖 Opening trainer</b>
           <span className="muted small">Yagura, Fourth-File Rook, Climbing Silver and more. Learn real openings by playing them.</span>

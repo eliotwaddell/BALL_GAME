@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Board, type Arrow } from '../ui/Board';
-import { progress } from '../store';
+import { progress, bumpDaily } from '../store';
 import { schedule, winPercent, type Card } from '../ai/review';
 import { getStrongEngine } from '../ai/usi';
 import { Position, Move, isDrop, moveFrom, moveTo, dropType } from '../shogi/position';
@@ -30,6 +30,7 @@ export function MistakeTrainer() {
   const grade = (g: 0 | 1 | 2) => {
     if (!card) return;
     const updated = schedule(card, g);
+    bumpDaily('cards');
     progress.set((p) => ({ deck: p.deck.map((c) => (c.id === card.id ? updated : c)), xp: p.xp + (g ? 3 : 0) }));
   };
 

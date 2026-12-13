@@ -75,7 +75,27 @@ export const progress = createStore('progress', {
   activeDays: [] as string[],
   /** Summaries of reviewed games the user played (newest last). */
   reviews: [] as ReviewSummary[],
+  /** Rated (even, unassisted) wins against each bot level. */
+  botWins: {} as Record<number, number>,
+  /** Highest Road to Meijin rank earned (index into RANKS). Ranks are never lost. */
+  pathRank: 0,
+  /** Today's training counters for the daily plan. */
+  daily: { date: '', tsume: 0, games: 0, reviews: 0, cards: 0, openings: 0, rush: 0, lessons: 0 },
 });
+
+export type DailyKey = 'tsume' | 'games' | 'reviews' | 'cards' | 'openings' | 'rush' | 'lessons';
+/** Count one unit of today's training. */
+export function bumpDaily(key: DailyKey, n = 1) {
+  progress.set((p) => {
+    const t = today();
+    const d = p.daily.date === t ? p.daily : { date: t, tsume: 0, games: 0, reviews: 0, cards: 0, openings: 0, rush: 0, lessons: 0 };
+    return { daily: { ...d, [key]: d[key] + n } };
+  });
+}
+export function todayCounts() {
+  const d = progress.get().daily;
+  return d.date === today() ? d : { date: today(), tsume: 0, games: 0, reviews: 0, cards: 0, openings: 0, rush: 0, lessons: 0 };
+}
 
 export interface ReviewSummary {
   id: string; date: number; color: 0 | 1; accuracy: number; plies: number;
@@ -85,6 +105,7 @@ export interface ReviewSummary {
 }
 
 export function saveReview(r: ReviewSummary) {
+  if (!progress.get().reviews.some((x) => x.id === r.id)) bumpDaily('reviews');
   progress.set((p) => ({ reviews: [...p.reviews.filter((x) => x.id !== r.id), r].slice(-100) }));
 }
 

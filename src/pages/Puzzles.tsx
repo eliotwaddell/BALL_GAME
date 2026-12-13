@@ -4,7 +4,7 @@ import { Board } from '../ui/Board';
 import { Position, Move } from '../shogi/position';
 import { moveToWestern } from '../shogi/notation';
 import { TsumeSolver } from '../shogi/tsume';
-import { progress, settings } from '../store';
+import { progress, settings, bumpDaily } from '../store';
 import { playClack } from '../sound';
 import { moveToJapanese } from '../shogi/notation';
 import { PuzzleRush } from './PuzzleRush';
@@ -61,6 +61,7 @@ export function TsumeMode() {
   const rate = (win: boolean) => {
     if (rated.current) return;
     rated.current = true;
+    bumpDaily('tsume');
     const r = progress.get().puzzleRating;
     const d = Math.round(K_FACTOR * ((win ? 1 : 0) - expected(r, puzzle.rating)));
     setDelta(d);

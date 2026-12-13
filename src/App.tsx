@@ -4,6 +4,7 @@ const Puzzles = lazy(() => import('./pages/Puzzles').then((m) => ({ default: m.P
 const Analysis = lazy(() => import('./pages/Analysis').then((m) => ({ default: m.Analysis })));
 const Editor = lazy(() => import('./pages/Editor').then((m) => ({ default: m.Editor })));
 const Openings = lazy(() => import('./pages/Openings').then((m) => ({ default: m.Openings })));
+const Path = lazy(() => import('./pages/Path').then((m) => ({ default: m.Path })));
 const Guide = lazy(() => import('./pages/Guide').then((m) => ({ default: m.Guide })));
 import { useRoute } from './router';
 import { Home } from './pages/Home';
@@ -14,6 +15,7 @@ import { SettingsPanel } from './pages/Settings';
 
 const NAV = [
   ['/', 'Home', '⌂'],
+  ['/path', 'Road', '道'],
   ['/learn', 'Learn', '✿'],
   ['/play', 'Play', '☗'],
   ['/puzzles', 'Puzzles', '✦'],
@@ -31,6 +33,7 @@ export function App() {
   else if (section === "/puzzles") page = <Puzzles key={params.toString()} />;
   else if (section === '/analysis') page = <Analysis key={params.toString()} params={params} />;
   else if (section === '/guide') page = <Guide />;
+  else if (section === '/path') page = <Path />;
   else if (section === '/openings') page = <Openings key={params.toString()} params={params} />;
   else if (section === '/editor') page = <Editor key={params.toString()} params={params} />;
   else page = <Home />;

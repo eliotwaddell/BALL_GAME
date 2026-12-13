@@ -9,7 +9,7 @@ import { BOTS, botMove, stopJsBot, expected, ratingToRank } from '../ai/bots';
 import { getStrongEngine } from '../ai/usi';
 import { winPercent } from '../ai/review';
 import { MoveList } from '../ui/MoveList';
-import { settings, saveGame, progress } from '../store';
+import { settings, saveGame, progress, bumpDaily } from '../store';
 import { playClack } from '../sound';
 import { navigate } from '../router';
 import { TIME_CONTROLS, useClock, formatClock, type TimeControl } from '../ui/clock';
@@ -205,7 +205,7 @@ function GameView({ opp, level, color, handicap, sfen: customSfen, tc: tcId, onN
       id: gameId.current, date: Date.now(), startSfen, moves: game.usiMoves(),
       sente: names[0], gote: names[1], result: describeResult(game.result, names), winner: game.result.winner, userColor,
     });
-    if (userColor !== null) playClack(game.result.winner === userColor ? 'good' : 'bad');
+    if (userColor !== null) { playClack(game.result.winner === userColor ? 'good' : 'bad'); if (game.ply >= 8) bumpDaily('games'); }
     if (rated && !unrated.current && userColor !== null && game.ply >= 8) {
       unrated.current = true; // rate each game once
       const score = game.result.winner === null ? 0.5 : game.result.winner === userColor ? 1 : 0;
@@ -214,7 +214,8 @@ function GameView({ opp, level, color, handicap, sfen: customSfen, tc: tcId, onN
         const d = k * (score - expected(p.playRating, lvl.elo));
         setRatingDelta(Math.round(d));
         const r = Math.max(100, p.playRating + d);
-        return { playRating: r, ratedGames: p.ratedGames + 1, ratingHistory: [...p.ratingHistory, { t: Date.now(), r: Math.round(r) }].slice(-200) };
+        const botWins = score === 1 ? { ...p.botWins, [lvl.id]: (p.botWins[lvl.id] ?? 0) + 1 } : p.botWins;
+        return { botWins, playRating: r, ratedGames: p.ratedGames + 1, ratingHistory: [...p.ratingHistory, { t: Date.now(), r: Math.round(r) }].slice(-200) };
       });
     }
   };

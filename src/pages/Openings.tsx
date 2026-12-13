@@ -3,7 +3,7 @@ import { Board, type Arrow } from '../ui/Board';
 import { Position, Move, SENTE, GOTE, Color, STARTPOS, isDrop, moveFrom, moveTo, dropType } from '../shogi/position';
 import { parseLegalUsi, moveToWestern, moveToJapanese } from '../shogi/notation';
 import { OPENINGS, type Opening } from '../learn/openings';
-import { openingProgress, settings } from '../store';
+import { openingProgress, settings, bumpDaily } from '../store';
 import { playClack } from '../sound';
 import { navigate } from '../router';
 
@@ -76,6 +76,7 @@ function Trainer({ op, side }: { op: Opening; side: Color }) {
   useEffect(() => {
     if (!done) return;
     playClack('good');
+    bumpDaily('openings');
     if (mistakes === 0) openingProgress.set((v) => ({ clean: { ...v.clean, [op.id]: (v.clean[op.id] ?? 0) + 1 } }));
   }, [done]); // eslint-disable-line react-hooks/exhaustive-deps
 

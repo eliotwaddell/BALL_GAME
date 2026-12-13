@@ -1,12 +1,12 @@
 import { ALL_LESSONS } from '../learn/curriculum';
-import { progress, settings, dayStreak, openingProgress } from '../store';
+import { progress, settings, dayStreak } from '../store';
 import { navigate } from '../router';
 import { Board } from '../ui/Board';
 import { useEffect, useState } from 'react';
 import { PieceSvg } from '../ui/Piece';
 import { R, B, G, S, N, L, P, K } from '../shogi/position';
 import { ratingToRank } from '../ai/bots';
-import { OPENINGS } from '../learn/openings';
+import { RANKS } from '../learn/path';
 
 export function Home() {
   const pr = progress.use();
@@ -113,12 +113,15 @@ function Sparkline({ values }: { values: number[] }) {
 
 function Dashboard() {
   const pr = progress.use();
-  const op = openingProgress.use();
   const due = pr.deck.filter((c) => c.due <= Date.now()).length;
-  const mastered = OPENINGS.filter((o) => (op.clean[o.id] ?? 0) >= 3).length;
   const solved = Object.keys(pr.puzzlesSolved).length;
   return (
     <section className="dash">
+      <a className="card dash-tile link path-tile" href="#/path">
+        <small className="muted">Road to Meijin</small>
+        <b>{RANKS[pr.pathRank ?? 0].name} <span className="muted">{RANKS[pr.pathRank ?? 0].jp}</span></b>
+        <span className="muted small">{RANKS[(pr.pathRank ?? 0) + 1] ? `Next exam: ${RANKS[(pr.pathRank ?? 0) + 1].name} · today's plan →` : 'The summit.'}</span>
+      </a>
       <div className="card dash-tile">
         <small className="muted">Play rating</small>
         <b>{pr.ratedGames ? Math.round(pr.playRating) : '?'}</b>
@@ -139,11 +142,6 @@ function Dashboard() {
         <small className="muted">Mistakes to review</small>
         <b>{due}</b>
         <span className="muted small">{pr.deck.length} in your deck · spaced repetition</span>
-      </a>
-      <a className="card dash-tile link" href="#/openings">
-        <small className="muted">Openings mastered</small>
-        <b>{mastered}/{OPENINGS.length}</b>
-        <span className="muted small">Learn the book lines</span>
       </a>
     </section>
   );
