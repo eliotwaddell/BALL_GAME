@@ -36,11 +36,14 @@ function Guide({ t }: { t: number }) {
     marks.push(<path key={'l' + d} d={chevron(x + ux * 4, y + uy * 4, DC[d], DR[d]) + chevron(x - ux * 1.5, y - uy * 1.5, DC[d], DR[d])} className="guide-slide" />);
   }
   if (t === N) {
-    // The knight jumps two forward and one across: draw an L-shaped hook so it can't be
-    // mistaken for the one-step diagonal wedges of the golds and silvers.
+    // The knight jumps two forward and one across: a forked, curving arrow (one stem that
+    // splits left and right) so it can't be mistaken for the one-step diagonal wedges.
+    marks.push(<path key="nstem" d="M50 31 L50 24.5" className="guide-jump" />);
     for (const sx of [-1, 1]) {
-      marks.push(<path key={'nj' + sx} d={`M${50 + sx * 4} 29 L${50 + sx * 4} 17.5 L${50 + sx * 12} 17.5`} className="guide-jump" />);
-      marks.push(<path key={'nh' + sx} d={wedge(50 + sx * 14, 17.5, sx, 0, 4.2, 3.8)} className="guide-step guide-jump-head" />);
+      const ex = 50 + sx * 7, ey = 14.2, cx = 50 + sx * 3.5, cy = 17;
+      marks.push(<path key={'nj' + sx} d={`M50 25 C50 20 ${cx} ${cy} ${ex} ${ey}`} className="guide-jump" />);
+      const dx = ex - cx, dy = ey - cy, n = Math.hypot(dx, dy);
+      marks.push(<path key={'nh' + sx} d={wedge(ex + (dx / n) * 2, ey + (dy / n) * 2, dx, dy, 4.4, 4.2)} className="guide-step" />);
     }
   }
   return <g className="guide">{marks}</g>;
