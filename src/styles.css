@@ -624,3 +624,7 @@ kbd { font-family: ui-monospace, monospace; font-size: .8em; padding: 0 5px; bor
 .set-btn small { font-size: 0.7rem; color: var(--muted); text-align: center; line-height: 1.25; }
 @media (max-width: 560px) { .sets { grid-template-columns: repeat(2, 1fr); } }
 .sound-seg { margin: 4px 0 8px 28px; flex-wrap: wrap; }
+.daily-tag { font-size: 0.7rem; vertical-align: middle; margin-right: 8px; padding: 3px 8px; border-radius: 99px; background: var(--accent); color: var(--on-accent); font-weight: 700; }
+.daily-share { display: flex; gap: 14px; align-items: center; margin: 10px 0; padding: 12px; border-radius: 12px; background: var(--panel2); border: 1px solid var(--line); }
+.daily-share pre { margin: 0; font-size: 1.1rem; line-height: 1.3; letter-spacing: 2px; }
+.daily-share > div { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }

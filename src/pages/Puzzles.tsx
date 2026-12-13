@@ -4,7 +4,7 @@ import { Board } from '../ui/Board';
 import { Position, Move } from '../shogi/position';
 import { moveToWestern } from '../shogi/notation';
 import { TsumeSolver } from '../shogi/tsume';
-import { progress, settings, bumpDaily } from '../store';
+import { progress, settings, bumpDaily, today, dayStreak, dailyShareText, dailyNumber } from '../store';
 import { playClack } from '../sound';
 import { moveToJapanese } from '../shogi/notation';
 import { PuzzleRush } from './PuzzleRush';
@@ -41,7 +41,9 @@ export function TsumeMode() {
   const [filter, setFilter] = useState(0);
   const [theme, setTheme] = useState('');
   const [puzzle, setPuzzle] = useState<Puzzle>(() => {
-    const id = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('id');
+    const q = new URLSearchParams(window.location.hash.split('?')[1] ?? '');
+    if (q.get('daily')) return dailyPuzzle();
+    const id = q.get('id');
     return PUZZLES.find((p) => p.id === id) ?? pickPuzzle(progress.get().puzzleRating, progress.get().puzzlesSolved, 0);
   });
   const [sfen, setSfen] = useState(puzzle.sfen);
@@ -51,11 +53,26 @@ export function TsumeMode() {
   const [line, setLine] = useState<string[]>([]);
   const [delta, setDelta] = useState<number | null>(null);
   const rated = useRef(false);
+  const isDaily = useMemo(() => puzzle.id === dailyPuzzle().id, [puzzle]);
+  const attempt = useRef<string>('');
+  const recorded = useRef(false);
+  /** Record one finished attempt at today's daily puzzle. */
+  const recordDaily = (solved: boolean) => {
+    if (!isDaily || recorded.current) return;
+    recorded.current = true;
+    const t = today();
+    progress.set((p) => {
+      const prev = p.dailyLog?.[t];
+      if (prev?.solved) return {};
+      const r = { id: puzzle.id, solved, tries: (prev?.tries ?? 0) + 1, marks: [...(prev?.marks ?? []), attempt.current || '⬛'] };
+      return { dailyLog: { ...p.dailyLog, [t]: r } };
+    });
+  };
   const solver = useMemo(() => new TsumeSolver(), [puzzle]);
 
   useEffect(() => {
     setSfen(puzzle.sfen); setLast(null); setLeft(puzzle.mateIn); setState('play'); setLine([]); setDelta(null);
-    rated.current = false;
+    rated.current = false; attempt.current = ''; recorded.current = false;
   }, [puzzle]);
 
   const rate = (win: boolean) => {
@@ -88,16 +105,19 @@ export function TsumeMode() {
     setSfen(pos.toSfen());
     setLast(m);
     setLine((l) => [...l, label]);
+    attempt.current += ok ? '🟩' : '🟥';
     if (!ok) {
       playClack('bad');
       setState('failed');
       rate(false);
+      recordDaily(false);
       return;
     }
     if (pos.isCheckmate()) {
       playClack('good');
       setState('solved');
       rate(true);
+      recordDaily(true);
       return;
     }
     playClack('check');
@@ -117,9 +137,10 @@ export function TsumeMode() {
     }, 450);
   };
 
-  const retry = () => { setSfen(puzzle.sfen); setLast(null); setLeft(puzzle.mateIn); setState('play'); setLine([]); };
+  const retry = () => { setSfen(puzzle.sfen); setLast(null); setLeft(puzzle.mateIn); setState('play'); setLine([]); attempt.current = ''; recorded.current = false; };
 
   const showSolution = () => {
+    if (!recorded.current) { attempt.current += '⬛'; recordDaily(false); }
     const pos = Position.fromSfen(puzzle.sfen);
     const labels: string[] = [];
     const frames: { sfen: string; last: Move | null }[] = [];
@@ -163,13 +184,14 @@ export function TsumeMode() {
           </div>
         </div>
         <div className="card">
-          <h2 className="puzzle-title">Mate in {puzzle.mateIn}</h2>
+          <h2 className="puzzle-title">{isDaily && <span className="daily-tag">Daily #{dailyNumber()}</span>}Mate in {puzzle.mateIn}</h2>
           <p className="muted small">Puzzle {puzzle.id} · rated {puzzle.rating}{state !== 'play' && state !== 'reply' && puzzle.tags.length ? ' · ' + puzzle.tags.join(', ') : ''}</p>
           <p>You are Sente (☗). Every move must be a <b>check</b>. Gote holds all the leftover pieces in hand and will block with drops.</p>
           {line.length > 0 && <div className="line">{line.map((l, i) => <span key={i} className={i % 2 ? 'def' : 'att'}>{l}</span>)}</div>}
           {state === 'play' && puzzle.mateIn > 1 && <p className="muted small">Your moves left: {left}</p>}
           {state === 'solved' && <div className="feedback good">Solved! 🎉</div>}
           {state === 'failed' && <div className="feedback bad">Not a forced mate. Gote escapes.</div>}
+          {isDaily && (state === 'solved' || state === 'failed') && <DailyShare mateIn={puzzle.mateIn} />}
           <div className="row">
             {(state === 'solved' || state === 'failed') && <button className="btn primary" onClick={next}>Next puzzle →</button>}
             {state === 'failed' && <button className="btn" onClick={retry}>Retry</button>}
@@ -195,6 +217,34 @@ export function TsumeMode() {
           <p className="muted small">{PUZZLES.length} puzzles, every one computer-verified to have a single correct first move.</p>
         </div>
       </aside>
+    </div>
+  );
+}
+
+/** Wordle-style share card for today's daily puzzle. */
+function DailyShare({ mateIn }: { mateIn: number }) {
+  const pr = progress.use();
+  const [copied, setCopied] = useState(false);
+  const r = pr.dailyLog?.[today()];
+  if (!r) return null;
+  const streak = dayStreak(Object.entries(pr.dailyLog).filter(([, v]) => v.solved).map(([d]) => d).sort());
+  const url = `${location.origin}${location.pathname}#/puzzles?daily=1`;
+  const text = dailyShareText(r, mateIn, streak, url);
+  const share = async () => {
+    try {
+      if (navigator.share && matchMedia('(pointer: coarse)').matches) { await navigator.share({ text }); return; }
+      await navigator.clipboard.writeText(text);
+      setCopied(true); setTimeout(() => setCopied(false), 1800);
+    } catch { /* cancelled */ }
+  };
+  return (
+    <div className="daily-share">
+      <pre>{r.marks.join('\n')}</pre>
+      <div>
+        <b>{r.solved ? (r.tries === 1 ? 'Solved first try!' : `Solved in ${r.tries} tries`) : 'Not solved yet'}</b>
+        {streak > 0 && <small className="muted">🔥 {streak}-day daily streak</small>}
+        <button className="btn primary small" onClick={share}>{copied ? 'Copied ✓' : 'Share result'}</button>
+      </div>
     </div>
   );
 }

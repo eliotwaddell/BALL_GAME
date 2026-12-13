@@ -81,11 +81,28 @@ export const progress = createStore('progress', {
   reviews: [] as ReviewSummary[],
   /** Rated (even, unassisted) wins against each bot level. */
   botWins: {} as Record<number, number>,
+  /** Daily puzzle results by local date: emoji marks per attempt, attempts, solved. */
+  dailyLog: {} as Record<string, DailyResult>,
   /** Highest Road to Meijin rank earned (index into RANKS). Ranks are never lost. */
   pathRank: 0,
   /** Today's training counters for the daily plan. */
   daily: { date: '', tsume: 0, games: 0, reviews: 0, cards: 0, openings: 0, rush: 0, lessons: 0 },
 });
+
+export interface DailyResult { id: string; solved: boolean; tries: number; marks: string[] }
+
+/** Daily puzzle number: #1 was 1 January 2026. */
+export function dailyNumber(d = new Date()): number {
+  return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 0, 1)) / 86_400_000) + 1;
+}
+
+/** Build the Wordle-style share text for today's daily puzzle. */
+export function dailyShareText(r: DailyResult, mateIn: number, streak: number, url: string): string {
+  const head = `shogi.moe daily #${dailyNumber()} · mate in ${mateIn}`;
+  const grid = r.marks.join('\n');
+  const verdict = r.solved ? (r.tries === 1 ? 'Solved first try' : `Solved in ${r.tries} tries`) : 'Not today 🥲';
+  return [head, grid, verdict + (streak > 1 ? ` · 🔥 ${streak}-day streak` : ''), url].join('\n');
+}
 
 export type DailyKey = 'tsume' | 'games' | 'reviews' | 'cards' | 'openings' | 'rush' | 'lessons';
 /** Count one unit of today's training. */
@@ -113,7 +130,7 @@ export function saveReview(r: ReviewSummary) {
   progress.set((p) => ({ reviews: [...p.reviews.filter((x) => x.id !== r.id), r].slice(-100) }));
 }
 
-const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 // Every progress update comes from a user action, so it marks the day as active.
 progress.subscribe(() => {
   const t = today();

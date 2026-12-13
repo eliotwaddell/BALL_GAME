@@ -1,5 +1,5 @@
 import { ALL_LESSONS } from '../learn/curriculum';
-import { progress, settings, dayStreak } from '../store';
+import { progress, settings, dayStreak, today, dailyNumber } from '../store';
 import { navigate } from '../router';
 import { Board } from '../ui/Board';
 import { useEffect, useState } from 'react';
@@ -83,10 +83,15 @@ export function Home() {
             <Board sfen={daily.sfen} coords={false} />
           </div>
           <div>
-            <h2>Daily puzzle</h2>
-            <p className="muted">Mate in {daily.mateIn} · rated {daily.rating}</p>
-            <p>Sente to move. Find the forced checkmate.</p>
-            <button className="btn primary" onClick={() => navigate(`/puzzles?id=${daily.id}`)}>Solve it</button>
+            <h2>Daily puzzle <span className="muted">#{dailyNumber()}</span></h2>
+            <p className="muted">Mate in {daily.mateIn} · rated {daily.rating} · new puzzle every day</p>
+            {(() => {
+              const r = pr.dailyLog?.[today()];
+              const streak = dayStreak(Object.entries(pr.dailyLog ?? {}).filter(([, v]) => v.solved).map(([d]) => d).sort());
+              if (r?.solved) return <p className="good-text">Solved {r.tries === 1 ? 'first try' : `in ${r.tries} tries`} {r.marks[r.marks.length - 1]}{streak > 1 ? ` · 🔥 ${streak}-day streak` : ''}</p>;
+              return <p>Sente to move. Find the forced checkmate, then share your result.{streak > 0 ? ` Keep your 🔥 ${streak}-day streak alive.` : ''}</p>;
+            })()}
+            <button className="btn primary" onClick={() => navigate('/puzzles?daily=1')}>{pr.dailyLog?.[today()]?.solved ? 'Share result' : 'Solve it'}</button>
           </div>
         </section>
       )}
