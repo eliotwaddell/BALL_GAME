@@ -22,12 +22,12 @@ export function createStore<T>(key: string, initial: T) {
   return { get, set, use, subscribe };
 }
 
-export type PieceStyle = 'classic' | 'guided' | 'western';
+export type PieceStyle = 'classic' | 'guided' | 'western' | 'traditional';
 export type NotationStyle = 'western' | 'japanese';
 
 export type UiTheme = 'auto' | 'night' | 'day' | 'sakura' | 'matcha' | 'sumi' | 'ocean';
 export type BoardTheme = 'kaya' | 'hinoki' | 'walnut' | 'paper' | 'ice' | 'green' | 'midnight';
-export type PieceSkin = 'classic' | 'ivory' | 'dark' | 'sakura' | 'jade';
+export type PieceSkin = 'classic' | 'ivory' | 'dark' | 'sakura' | 'jade' | 'boxwood' | 'lacquer' | 'gold' | 'neon';
 
 export const settings = createStore('settings', {
   theme: 'auto' as UiTheme,

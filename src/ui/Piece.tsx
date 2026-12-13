@@ -42,13 +42,19 @@ function Guide({ t }: { t: number }) {
   return <g className="guide">{marks}</g>;
 }
 
+/** Two-character names as written on real koma. */
+const KANJI2: Record<number, string> = {
+  1: '歩兵', 2: '香車', 3: '桂馬', 4: '銀将', 5: '金将', 6: '角行', 7: '飛車', 8: '玉将',
+  9: 'と', 10: '成香', 11: '成桂', 12: '成銀', 13: '龍馬', 14: '龍王',
+};
+
 const SHORT: Record<number, string> = { 9: 'T', 10: '+L', 11: '+N', 12: '+S', 13: 'H', 14: 'D' };
 
 export function PieceSvg({ type, gote, style, size }: { type: number; gote: boolean; style: PieceStyle; size?: number | string }) {
   const promoted = isPromoted(type);
   const kanji = type === K && gote ? '王' : PIECE_KANJI[type];
   const letter = SHORT[type] ?? PIECE_LETTER[type];
-  const guide = style !== 'classic';
+  const guide = style === 'guided' || style === 'western';
   const big = style === 'western' ? letter : kanji;
   const scale = type === K ? 1 : type >= 9 || type <= 4 ? 0.92 : 0.96;
   return (
@@ -57,11 +63,21 @@ export function PieceSvg({ type, gote, style, size }: { type: number; gote: bool
       <g transform={`translate(50 52) scale(${scale}) translate(-50 -52)`}>
         <path d="M50 5 L79 17 L90 96 L10 96 L21 17 Z" className="koma" />
         {guide && <Guide t={type} />}
-        <text x="50" y={style === 'western' ? 66 : style === 'guided' ? 62 : 68} textAnchor="middle"
+        {style === 'traditional' ? (() => {
+          const two = type === K && gote ? '王将' : KANJI2[type];
+          if (two.length === 1) return <text x="50" y="70" textAnchor="middle" className={`koma-text ${promoted ? 'promoted' : ''}`} fontSize="46">{two}</text>;
+          const fs = type === K ? 30 : 28;
+          return (
+            <>
+              <text x="50" y="49" textAnchor="middle" className={`koma-text ${promoted ? 'promoted' : ''}`} fontSize={fs}>{two[0]}</text>
+              <text x="50" y="83" textAnchor="middle" className={`koma-text ${promoted ? 'promoted' : ''}`} fontSize={fs}>{two[1]}</text>
+            </>
+          );
+        })() : <text x="50" y={style === 'western' ? 66 : style === 'guided' ? 62 : 68} textAnchor="middle"
           className={`koma-text ${promoted ? 'promoted' : ''} ${style === 'western' ? 'latin' : ''}`}
           fontSize={style === 'western' ? (big.length > 1 ? 30 : 38) : kanji.length > 1 ? 24 : guide ? 32 : 48}>
           {big}
-        </text>
+        </text>}
         {style === 'guided' && (
           <text x="50" y="77.5" textAnchor="middle" className={`koma-sub ${promoted ? 'promoted' : ''}`} fontSize="9.5">{letter}</text>
         )}

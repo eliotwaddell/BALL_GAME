@@ -143,7 +143,7 @@ textarea { width: 100%; background: var(--bg); color: var(--text); border: 1px s
 @keyframes pulse { 50% { transform: scale(1.15); } }
 .pc { width: 92%; height: 92%; display: grid; place-items: center; pointer-events: none; }
 .piece { overflow: visible; }
-.koma { fill: var(--koma); stroke: var(--koma-edge); stroke-width: 2.5; filter: drop-shadow(0 2px 1.5px rgba(60, 30, 0, 0.45)); }
+.koma { fill: var(--koma-fill, var(--koma)); stroke: var(--koma-edge); stroke-width: 2.5; filter: drop-shadow(0 2px 1.5px rgba(60, 30, 0, 0.45)); }
 .koma-text { fill: var(--ink); font-family: 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif JP', 'Noto Serif CJK JP', serif; font-weight: 700; }
 .koma-text.latin { font-family: ui-sans-serif, system-ui, sans-serif; font-weight: 800; }
 .koma-text.promoted, .koma-sub.promoted { fill: var(--promoted); }
@@ -230,7 +230,7 @@ td.tag-blunder { color: #ff5d5d; } td.tag-mistake { color: #ff9f43; } td.tag-ina
 .modal-head { display: flex; justify-content: space-between; align-items: center; }
 .result-modal { text-align: center; }
 .result-modal .row { justify-content: center; }
-.style-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.style-choices { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .style-choice { display: flex; flex-direction: column; gap: 4px; align-items: center; text-align: center; padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font: inherit; cursor: pointer; }
 .style-choice small { color: var(--muted); font-size: 0.75rem; }
 .style-choice.on { border-color: var(--accent); background: rgba(255, 122, 162, 0.12); }
@@ -389,6 +389,12 @@ td.tag-blunder { color: #ff5d5d; } td.tag-mistake { color: #ff9f43; } td.tag-ina
 [data-pieces='ivory'] { --koma: #fffaf0; --koma-edge: #c9b89a; --ink: #111; --koma-sub: #7a6a50; }
 [data-pieces='dark'] { --koma: #2a2630; --koma-edge: #0e0c12; --ink: #f6e7c1; --koma-sub: #c9b78f; --promoted: #ff6b6b; --guide: #ff8fb1; }
 [data-pieces='sakura'] { --koma: #ffe0ea; --koma-edge: #e79ab3; --ink: #3b1f2b; --koma-sub: #a0566f; --promoted: #d4145a; --guide: #ff5d8f; }
+[data-pieces='boxwood'] { --koma: #ecd09a; --koma-fill: url(#g-boxwood); --koma-edge: #a77c3f; --ink: #1a0f05; --koma-sub: #6b4a1c; }
+[data-pieces='lacquer'] { --koma: #7a1219; --koma-fill: url(#g-lacquer); --koma-edge: #2a0306; --ink: #f2cf6b; --koma-sub: #e6b85a; --promoted: #ffffff; --guide: #f2cf6b; }
+[data-pieces='gold'] { --koma: #ecc965; --koma-fill: url(#g-gold); --koma-edge: #8a6116; --ink: #2a1a00; --koma-sub: #6a4a0c; --promoted: #b0001e; --guide: #8a2c00; }
+[data-pieces='neon'] { --koma: #14102a; --koma-fill: url(#g-neon); --koma-edge: #3ff0ff; --ink: #7ff8ff; --koma-sub: #ff7ae5; --promoted: #ff5bd8; --guide: #ff7ae5; }
+[data-pieces='neon'] .koma-text, [data-pieces='neon'] .koma-sub { filter: drop-shadow(0 0 2px rgba(127, 248, 255, .9)) drop-shadow(0 0 5px rgba(63, 240, 255, .6)); }
+[data-pieces='neon'] .koma { filter: drop-shadow(0 0 3px rgba(63, 240, 255, .55)); }
 [data-pieces='jade'] { --koma: #d9f2e3; --koma-edge: #7fb894; --ink: #13281c; --koma-sub: #3f6e52; --promoted: #c8102e; --guide: #2e8b57; }
 
 /* light themes: dim overlays need to be lighter */

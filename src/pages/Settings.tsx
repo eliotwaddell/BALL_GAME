@@ -21,7 +21,7 @@ const BOARDS: [BoardTheme, string, string][] = [
   ['green', 'Felt', 'linear-gradient(160deg, #a9c97f, #86ad5a)'],
   ['midnight', 'Midnight', 'radial-gradient(ellipse at 30% 20%, #2b2240, #1b1528 70%)'],
 ];
-const SKINS: [PieceSkin, string][] = [['classic', 'Classic'], ['ivory', 'Ivory'], ['dark', 'Kuro'], ['sakura', 'Sakura'], ['jade', 'Jade']];
+const SKINS: [PieceSkin, string][] = [['classic', 'Classic'], ['ivory', 'Ivory'], ['dark', 'Kuro'], ['sakura', 'Sakura'], ['jade', 'Jade'], ['boxwood', 'Tsuge'], ['lacquer', 'Urushi'], ['gold', 'Gold leaf'], ['neon', 'Neon']];
 
 export function SettingsPanel({ onClose }: { onClose: () => void }) {
   const s = settings.use();
@@ -34,7 +34,8 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
   const styles: [PieceStyle, string, string][] = [
     ['guided', 'Guided', 'Kanji + movement arrows + letter. Best while learning.'],
     ['western', 'Western', 'Big letters + movement arrows. No kanji at all.'],
-    ['classic', 'Classic', 'Traditional kanji pieces, like a real board.'],
+    ['classic', 'Classic', 'One kanji per piece, clean and easy to read.'],
+    ['traditional', 'Traditional', 'Two-kanji names, exactly as written on real koma.'],
   ];
   return (
     <div className="modal-bg" onClick={onClose}>
