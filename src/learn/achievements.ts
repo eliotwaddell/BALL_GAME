@@ -19,6 +19,8 @@ export interface AchStats {
   castlesBuilt: number;
   ladderBest: number;
   hisshiSolved: number;
+  tacticsSolved: number;
+  tacticsRating: number;
   ladderLen: number;
   totalCastles: number;
 }
@@ -63,6 +65,9 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'castleAll', icon: '🏰', name: 'Master builder', desc: 'Build every castle at par', test: (s) => s.castlesAtPar >= s.totalCastles },
   { id: 'ladder3', icon: '🪜', name: 'Teaching games', desc: 'Clear 3 stages of the handicap ladder', test: (s) => s.ladderBest >= 3 },
   { id: 'ladderAll', icon: '🎌', name: 'Graduation', desc: 'Climb the whole handicap ladder against one teacher', test: (s) => s.ladderBest >= s.ladderLen },
+  { id: 'tactic1', icon: '🎯', name: 'Sharp eye', desc: 'Solve a best-move puzzle from a real game', test: (s) => s.tacticsSolved >= 1 },
+  { id: 'tactic50', icon: '🏹', name: 'Tactician', desc: 'Solve 50 best-move puzzles', test: (s) => s.tacticsSolved >= 50 },
+  { id: 'tactic1600', icon: '🦅', name: 'Hawk', desc: 'Reach a 1600 tactics rating', test: (s) => s.tacticsRating >= 1600 },
   { id: 'hisshi1', icon: '🕸', name: 'No escape', desc: 'Solve a hisshi (brinkmate) puzzle', test: (s) => s.hisshiSolved >= 1 },
   { id: 'hisshi25', icon: '⛓', name: 'Endgame artist', desc: 'Solve 25 hisshi puzzles', test: (s) => s.hisshiSolved >= 25 },
   { id: 'cards50', icon: '♻️', name: 'Never again', desc: 'Drill 50 of your own mistakes', test: (s) => s.cardsReviewed >= 50 },

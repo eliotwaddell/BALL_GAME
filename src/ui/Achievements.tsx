@@ -30,6 +30,8 @@ export function achStats(): AchStats {
     ladderBest: Math.max(...[3, 4, 5, 6, 7].map((l) => ladderCleared(l, p.handicapWins ?? {}, p.botWins ?? {}))),
     ladderLen: LADDER.length,
     hisshiSolved: Object.values(p.hisshiSolved ?? {}).filter(Boolean).length,
+    tacticsSolved: Object.values(p.tacticsSolved ?? {}).filter(Boolean).length,
+    tacticsRating: p.tacticsRating ?? 1200,
   };
 }
 

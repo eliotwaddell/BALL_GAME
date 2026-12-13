@@ -1,0 +1,7 @@
+[{"id":"t001","sfen":"ln1g4l/1ks2r3/ppbspgnpp/2p3p2/3NSp1P1/1BP3P2/PP1PP3P/2K1GR3/L1SG3NL w Pp 52","line":["7c5e"],"rating":1050,"themes":["material"],"game":"pA5QsUrM#51"},
+{"id":"t002","sfen":"lnsg1B1nl/4ks1g1/p1pppp+Prp/9/6bp1/2P1PP2P/PPS6/2GK3R1/LN3G1NL w Ps3p 48","line":["5b4a"],"rating":1120,"themes":["material"],"game":"zLoejplT#47"},
+{"id":"t003","sfen":"lnsg3nl/1k2gr3/1ppppsbp1/p4p2p/P3P1p2/2P1S4/1PBP1PPPP/4R1S2/LN1G1GKNL b - 27","line":["9e9d"],"rating":1270,"themes":["material"],"game":"5eHTcYBY#26"},
+{"id":"t004","sfen":"l4g1nl/1r2gk1s1/2n1pp1pp/p1pps1p2/1p3S3/2P4P1/PP1PP1P1P/2GS1R3/LNK1G2NL b BPb 33","line":["4e5d"],"rating":1270,"themes":["material"],"game":"WrODBsA8#32"},
+{"id":"t005","sfen":"ln2pS1nl/4Gs1b1/5gkp1/p1rpP1p1p/1p3P3/7RP/PP+pP2PP1/6SK1/L1G2G1NL b Pbsnp 89","line":["5b4b","N*3f","3g3f"],"rating":1370,"themes":["material","long"],"game":"6vDgZA63#88"},
+{"id":"t006","sfen":"l2g3nl/4skg2/4ppppp/p1Bp5/2PP4n/5BP2/P3P2gP/5g+sP1/L6NK w 2R2SNL2P2p 104","line":["3h2i","1i2i","N*2f"],"rating":1540,"themes":["material","sacrifice","check","long"],"game":"ItiAK1h2#103"},
+{"id":"t007","sfen":"ln5nl/4Gskb1/5g1p1/p1rpP1p1p/1p3P3/7RP/PP+pP2PP1/2G3SK1/L4G1NL b SPbsn2p 85","line":["S*4a","3b3c","5b4b"],"rating":1580,"themes":["material","drop","sacrifice","check","long"],"game":"6vDgZA63#84"}]

@@ -131,6 +131,9 @@ export function Path() {
           <a className="card openings-banner" href="#/ladder"><b>駒落ち Handicap ladder</b><span className="muted small">Beat a teacher at 6-piece, 4-piece, 2-piece… up to even.</span></a>
           <a className="card openings-banner" href="#/castles"><b>🏯 Castle builder</b><span className="muted small">Build Mino, Yagura and Anaguma from scratch.</span></a>
           <a className="card openings-banner" href="#/openings"><b>📖 Opening trainer</b><span className="muted small">Learn the book lines by playing them.</span></a>
+          <a className="card openings-banner" href="#/puzzles?mode=tactics"><b>🎯 Best-move tactics</b><span className="muted small">Winning shots from real games between strong players.</span></a>
+          <a className="card openings-banner" href="#/library"><b>📜 Game library</b><span className="muted small">Replay top games with notes, or guess the winner's moves.</span></a>
+          <a className="card openings-banner" href="#/puzzles?mode=hisshi"><b>必 Hisshi</b><span className="muted small">Quiet moves that leave the king no escape.</span></a>
         </div>
       </section>
       <AchievementGrid />

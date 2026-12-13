@@ -8,6 +8,7 @@ const Path = lazy(() => import('./pages/Path').then((m) => ({ default: m.Path })
 const Friend = lazy(() => import('./pages/Friend').then((m) => ({ default: m.Friend })));
 const Castles = lazy(() => import('./pages/Castles').then((m) => ({ default: m.Castles })));
 const Ladder = lazy(() => import('./pages/Ladder').then((m) => ({ default: m.Ladder })));
+const Library = lazy(() => import('./pages/Library').then((m) => ({ default: m.Library })));
 const Guide = lazy(() => import('./pages/Guide').then((m) => ({ default: m.Guide })));
 import { useRoute } from './router';
 import { Home } from './pages/Home';
@@ -40,6 +41,7 @@ export function App() {
   else if (section === '/guide') page = <Guide />;
   else if (section === '/path') page = <Path />;
   else if (section === '/ladder') page = <Ladder />;
+  else if (section === '/library') page = <Library key={params.toString()} params={params} />;
   else if (section === '/castles') page = <Castles key={params.toString()} params={params} />;
   else if (section === '/friend') page = <Friend key={params.get('g') ?? ''} params={params} />;
   else if (section === '/openings') page = <Openings key={params.toString()} params={params} />;
@@ -53,7 +55,7 @@ export function App() {
         <a className="logo" href="#/"><span className="logo-koma">将</span>shogi<span className="dot">.moe</span></a>
         <nav className="nav">
           {NAV.map(([href, label, icon]) => (
-            <a key={href} href={'#' + href} className={section === href || (href === '/analysis' && section === '/editor') || (href === '/learn' && (section === '/openings' || section === '/guide' || section === '/castles')) || (href === '/play' && (section === '/friend' || section === '/ladder')) ? 'active' : ''}>
+            <a key={href} href={'#' + href} className={section === href || (href === '/analysis' && section === '/editor') || (href === '/learn' && (section === '/openings' || section === '/guide' || section === '/castles' || section === '/library')) || (href === '/play' && (section === '/friend' || section === '/ladder')) ? 'active' : ''}>
               <span className="nav-icon">{icon}</span><span className="nav-label">{label}</span>
             </a>
           ))}

@@ -31,6 +31,10 @@ export function Learn() {
           <b>🏯 Castle builder</b>
           <span className="muted small">Build Mino, Yagura, Anaguma and more from scratch. A safe king wins games.</span>
         </a>
+        <a className="card openings-banner" href="#/library">
+          <b>📜 Game library</b>
+          <span className="muted small">Replay real top-player games with notes at every turning point, or guess the winner's moves.</span>
+        </a>
         <a className="card openings-banner" href="#/guide">
           <b>🗒 Cheat sheet</b>
           <span className="muted small">All pieces, promotions, special rules and how to read notation, on one page.</span>

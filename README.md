@@ -13,6 +13,8 @@
 | **Beginner pieces** | Three piece styles: *Guided* (kanji + movement arrows + letter, default), *Western* (letters + dots, zero kanji), *Classic* (kanji). |
 | **Play** | 7 computer levels from *Hiyoko* (30 kyu) to *Ryūō* (superhuman). Levels 4+ use a real NNUE engine with MultiPV + softmax sampling, so they make human-like mistakes instead of random ones. Elo-style player rating from even games, byoyomi/Fischer clocks, handicap games, pass-and-play, a **Coach** that warns you *before* you blunder, and hanging-piece highlights. |
 | **Achievements** | 32 badges (beat each bot, tsume milestones, streaks, rush scores, clean reviewed games, openings, Shodan, Meijin) with unlock toasts; shown on the Road page. |
+| **Best-move tactics** | Puzzles mined from real Lishogi games: positions where one move wins material or the game, kept only when a strong engine finds it clearly ahead of every alternative (checked twice, the second time at 600k nodes). Short lines include the opponent's best reply. Separate rating, themes and a link to the original game. |
+| **Game library** | Real top-player games replayed with an engine win-chance graph and plain-English notes at every turning point, autoplay, and a Guess-the-move mode scored per game. |
 | **Hisshi puzzles** | 240 generated and solver-verified brinkmate (必至) puzzles: find the one quiet move that leaves no defence, then finish the mate. Separate rating. |
 | **Castle builder & handicap ladder** | Build Mino, Yagura, Anaguma and more in par moves; climb the traditional 6-piece → even handicap ladder against a chosen teacher. |
 | **Play a friend by link** | Serverless correspondence games: the whole game lives in the URL. Make a move, share the link, your friend replies with a new link. Each device remembers its seat; resign, take back before sending, analyze afterwards. |
@@ -37,6 +39,16 @@ Regenerate puzzles (parallelize with different seeds, then merge):
 ```bash
 SEED=1 OUT=/tmp/a.json SECS=900 npx vite-node scripts/genPuzzles.ts 300 150 20
 node scripts/mergePuzzles.mjs src/data/puzzles.json src/data/puzzles.json /tmp/a.json /tmp/b.json
+```
+
+Mine tactics and annotate library games from real games (a JSON list of `{id, moves: usi[]}`). The miners run the real engine in headless Chromium, served by a dev server that does not watch files:
+
+```bash
+npx vite --config scripts/mine/vite.config.ts &            # port 5175
+node scripts/mine/run.cjs games.json tactics-raw.json      # resumable
+npx vite-node scripts/buildTactics.ts tactics-raw.json     # -> src/data/tactics.json
+node scripts/mine/annotate.cjs games.json ann.json
+npx vite-node scripts/buildLibrary.ts ann.json 16          # -> src/data/library.json
 ```
 
 ## Architecture

@@ -12,8 +12,12 @@ export function MoveList({ records, startSfen, current, onSelect, tags }: {
   const ref = useRef<HTMLDivElement>(null);
   const startSide = Position.fromSfen(startSfen).side;
   useEffect(() => {
-    const el = ref.current?.querySelector('.mv.cur');
-    el?.scrollIntoView({ block: 'nearest' });
+    // scroll only the list itself, never the page
+    const box = ref.current, el = box?.querySelector('.mv.cur');
+    if (!box || !el) return;
+    const d = el.getBoundingClientRect(), b = box.getBoundingClientRect();
+    if (d.top < b.top) box.scrollTop -= b.top - d.top;
+    else if (d.bottom > b.bottom) box.scrollTop += d.bottom - b.bottom;
   }, [current, records.length]);
   const sym = { blunder: '??', mistake: '?', inaccuracy: '?!', best: '' } as const;
   return (

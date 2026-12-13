@@ -88,8 +88,13 @@ export const progress = createStore('progress', {
   /** Hisshi (brinkmate) puzzles. */
   hisshiRating: 1200,
   hisshiSolved: {} as Record<string, boolean>,
+  /** Best-move tactics mined from real games. */
+  tacticsRating: 1200,
+  tacticsSolved: {} as Record<string, boolean>,
   /** Handicap ladder: unassisted wins receiving a handicap, keyed 'level:handicap'. */
   handicapWins: {} as Record<string, number>,
+  /** Game library: best Guess-the-move score (%) per game. */
+  guessScores: {} as Record<string, number>,
   /** Castle builder: fewest moves used to build each castle. */
   castles: {} as Record<string, number>,
   /** Unlocked achievements: id -> time unlocked. */
