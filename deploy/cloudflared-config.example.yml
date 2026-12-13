@@ -1,0 +1,13 @@
+# Copy to ~/.cloudflared/config.yml (Windows: %USERPROFILE%\.cloudflared\config.yml)
+# and fill in the tunnel ID that `cloudflared tunnel create shogi` printed.
+tunnel: YOUR-TUNNEL-ID
+credentials-file: C:\Users\YOU\.cloudflared\YOUR-TUNNEL-ID.json   # Mac/Linux: /home/you/.cloudflared/YOUR-TUNNEL-ID.json
+ingress:
+  - hostname: YOURDOMAIN.online
+    service: http://localhost:8787
+  - hostname: www.YOURDOMAIN.online
+    service: http://localhost:8787
+  # later, when shogi.moe is ready, add:
+  # - hostname: shogi.moe
+  #   service: http://localhost:8787
+  - service: http_status:404

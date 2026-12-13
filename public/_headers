@@ -1,0 +1,6 @@
+# Netlify / Cloudflare Pages: enable cross-origin isolation for the threaded WASM engine
+/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+/engine/*
+  Cache-Control: public, max-age=31536000, immutable
