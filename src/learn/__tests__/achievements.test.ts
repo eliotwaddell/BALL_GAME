@@ -3,7 +3,7 @@ import { ACHIEVEMENTS, newlyEarned, type AchStats } from '../achievements';
 
 const s0: AchStats = {
   lessonsDone: 0, totalLessons: 22, puzzlesSolved: 0, puzzleRating: 800, bestStreak: 0, rushBest: 0, botWins: {},
-  dayStreak: 0, dailyStreak: 0, reviews: [], openingsMastered: 0, totalOpenings: 7, cardsReviewed: 0, pathRank: 0, castlesAtPar: 0, castlesBuilt: 0, totalCastles: 5, ladderBest: 0, ladderLen: 7,
+  dayStreak: 0, dailyStreak: 0, reviews: [], openingsMastered: 0, totalOpenings: 7, cardsReviewed: 0, pathRank: 0, castlesAtPar: 0, castlesBuilt: 0, totalCastles: 5, ladderBest: 0, ladderLen: 7, hisshiSolved: 0,
 };
 
 describe('achievements', () => {

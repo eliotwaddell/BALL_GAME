@@ -29,6 +29,7 @@ export function achStats(): AchStats {
     totalCastles: CASTLES.length,
     ladderBest: Math.max(...[3, 4, 5, 6, 7].map((l) => ladderCleared(l, p.handicapWins ?? {}, p.botWins ?? {}))),
     ladderLen: LADDER.length,
+    hisshiSolved: Object.values(p.hisshiSolved ?? {}).filter(Boolean).length,
   };
 }
 

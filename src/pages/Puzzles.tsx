@@ -9,6 +9,7 @@ import { playClack } from '../sound';
 import { moveToJapanese } from '../shogi/notation';
 import { PuzzleRush } from './PuzzleRush';
 import { MistakeTrainer } from './MistakeTrainer';
+import { HisshiMode } from './HisshiMode';
 
 export interface Puzzle { id: string; sfen: string; mateIn: number; solution: string; rating: number; tags: string[] }
 export const PUZZLES = puzzlesData as Puzzle[];
@@ -249,7 +250,7 @@ function DailyShare({ mateIn }: { mateIn: number }) {
   );
 }
 
-type Mode = 'tsume' | 'rush' | 'mistakes';
+type Mode = 'tsume' | 'hisshi' | 'rush' | 'mistakes';
 
 export function Puzzles() {
   const pr = progress.use();
@@ -259,10 +260,12 @@ export function Puzzles() {
     <div>
       <div className="mode-tabs">
         <button className={mode === 'tsume' ? 'on' : ''} onClick={() => setMode('tsume')}>✦ Tsume</button>
+        <button className={mode === 'hisshi' ? 'on' : ''} onClick={() => setMode('hisshi')}>必 Hisshi</button>
         <button className={mode === 'rush' ? 'on' : ''} onClick={() => setMode('rush')}>⚡ Puzzle Rush</button>
         <button className={mode === 'mistakes' ? 'on' : ''} onClick={() => setMode('mistakes')}>↻ My mistakes{due > 0 && <span className="badge">{due}</span>}</button>
       </div>
       {mode === 'tsume' && <TsumeMode />}
+      {mode === 'hisshi' && <HisshiMode />}
       {mode === 'rush' && <PuzzleRush />}
       {mode === 'mistakes' && <MistakeTrainer />}
     </div>

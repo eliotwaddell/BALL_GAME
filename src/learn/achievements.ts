@@ -18,6 +18,7 @@ export interface AchStats {
   castlesAtPar: number;
   castlesBuilt: number;
   ladderBest: number;
+  hisshiSolved: number;
   ladderLen: number;
   totalCastles: number;
 }
@@ -62,6 +63,8 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'castleAll', icon: '🏰', name: 'Master builder', desc: 'Build every castle at par', test: (s) => s.castlesAtPar >= s.totalCastles },
   { id: 'ladder3', icon: '🪜', name: 'Teaching games', desc: 'Clear 3 stages of the handicap ladder', test: (s) => s.ladderBest >= 3 },
   { id: 'ladderAll', icon: '🎌', name: 'Graduation', desc: 'Climb the whole handicap ladder against one teacher', test: (s) => s.ladderBest >= s.ladderLen },
+  { id: 'hisshi1', icon: '🕸', name: 'No escape', desc: 'Solve a hisshi (brinkmate) puzzle', test: (s) => s.hisshiSolved >= 1 },
+  { id: 'hisshi25', icon: '⛓', name: 'Endgame artist', desc: 'Solve 25 hisshi puzzles', test: (s) => s.hisshiSolved >= 25 },
   { id: 'cards50', icon: '♻️', name: 'Never again', desc: 'Drill 50 of your own mistakes', test: (s) => s.cardsReviewed >= 50 },
   { id: 'shodan', icon: '🥇', name: 'Black belt', desc: 'Reach Shodan on the Road to Meijin', test: (s) => s.pathRank >= 6 },
   { id: 'meijin', icon: '👑', name: 'Meijin', desc: 'Reach the end of the Road', test: (s) => s.pathRank >= 10 },
