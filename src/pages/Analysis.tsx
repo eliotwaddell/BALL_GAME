@@ -12,6 +12,7 @@ import { Engine as JsEngine } from '../ai/engine';
 import { winPercent, classify, gameAccuracy, newCard, type Classification } from '../ai/review';
 import { progress, settings, addCards, saveReview } from '../store';
 import { playClack } from '../sound';
+import { explainMistake } from '../ai/explain';
 import { speakMove } from '../voice';
 import { navigate } from '../router';
 import { LishogiImport } from '../ui/LishogiImport';
@@ -342,11 +343,14 @@ export function Analysis({ params }: { params: URLSearchParams }) {
   const moveNote = prevCls && review?.[ply - 1]?.best && prevCls !== 'good'
     ? (() => {
         if (prevCls === 'best') return { cls: 'good', text: 'Best move! The engine agrees.' };
-        const p = Position.fromSfen(sfens[ply - 1]);
-        const m = parseLegalUsi(p, review[ply - 1]!.best!);
-        if (m === null) return null;
+        const a = review[ply - 1]!, b = review[ply];
         const label = { inaccuracy: 'Inaccuracy', mistake: 'Mistake', blunder: 'Blunder' }[prevCls];
-        return { cls: prevCls === 'inaccuracy' ? '' : 'bad', text: `${label}. Better was ${st.notation === 'japanese' ? moveToJapanese(p, m, null) : moveToWestern(p, m)}.` };
+        const why = explainMistake({
+          before: sfens[ply - 1], played: game.records[ply - 1].usi, best: a.best, reply: b?.best ?? null,
+          bestMate: a.mate, replyMate: b?.mate ?? null,
+          fmt: (p, m) => (st.notation === 'japanese' ? moveToJapanese(p, m, null) : moveToWestern(p, m)),
+        });
+        return { cls: prevCls === 'inaccuracy' ? '' : 'bad', text: `${label}. ${why.join(' ')}` };
       })()
     : null;
 

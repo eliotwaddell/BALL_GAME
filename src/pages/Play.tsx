@@ -4,7 +4,7 @@ import { hangingPieces } from '../shogi/threats';
 import { pickBookMove } from '../ai/book';
 import { Game, describeResult } from '../shogi/game';
 import { Move, Color, SENTE, GOTE, STARTPOS, isDrop, moveFrom, moveTo, dropType } from '../shogi/position';
-import { usiToMove, parseLegalUsi, PIECE_NAME } from '../shogi/notation';
+import { usiToMove, parseLegalUsi, PIECE_NAME, moveToJapanese, moveToWestern } from '../shogi/notation';
 import { BOTS, botMove, stopJsBot, expected, ratingToRank } from '../ai/bots';
 import { getStrongEngine } from '../ai/usi';
 import { winPercent } from '../ai/review';
@@ -12,6 +12,7 @@ import { MoveList } from '../ui/MoveList';
 import { settings, saveGame, progress, bumpDaily } from '../store';
 import { playClack } from '../sound';
 import { speakMove } from '../voice';
+import { explainMistake } from '../ai/explain';
 import { navigate } from '../router';
 import { TIME_CONTROLS, useClock, formatClock, type TimeControl } from '../ui/clock';
 
@@ -293,7 +294,7 @@ function GameView({ opp, level, color, handicap, sfen: customSfen, tc: tcId, onN
       setWarning({
         text: matedSoon
           ? `Careful! After this move your opponent has a forced checkmate (${Math.abs(a.mate!)} moves). Red shows how it starts.`
-          : `Careful! This move drops your winning chances from ${Math.round(wb)}% to ${Math.round(wa)}%. Red shows the threat, green a better idea.`,
+          : `Careful! ${explainMistake({ before: sfen, played: game.records[game.records.length - 1].usi, best: null, reply: a.bestUsi, bestMate: null, replyMate: a.mate, fmt: (p, m) => (st.notation === 'japanese' ? moveToJapanese(p, m, null) : moveToWestern(p, m)) }).join(' ')} Your winning chances drop from ${Math.round(wb)}% to ${Math.round(wa)}%. Red shows the threat, green a better idea.`,
         threat: toArrow(a.pv[0], 'red'),
         better: toArrow(b.bestUsi, 'green'),
       });
