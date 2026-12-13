@@ -83,6 +83,8 @@ export const progress = createStore('progress', {
   botWins: {} as Record<number, number>,
   /** Daily puzzle results by local date: emoji marks per attempt, attempts, solved. */
   dailyLog: {} as Record<string, DailyResult>,
+  /** Unlocked achievements: id -> time unlocked. */
+  achievements: {} as Record<string, number>,
   /** Highest Road to Meijin rank earned (index into RANKS). Ranks are never lost. */
   pathRank: 0,
   /** Today's training counters for the daily plan. */

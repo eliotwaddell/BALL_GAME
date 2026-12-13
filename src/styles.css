@@ -633,3 +633,19 @@ kbd { font-family: ui-monospace, monospace; font-size: .8em; padding: 0 5px; bor
 .friend-share p { margin: 0; }
 .friend-share .row { width: 100%; flex-wrap: nowrap; }
 .friend-share .text-input { min-width: 0; font-size: 0.8rem; }
+
+/* Achievements */
+.ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin-top: 10px; }
+.ach { display: flex; gap: 10px; align-items: center; padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); opacity: 0.55; }
+.ach.got { opacity: 1; border-color: var(--accent); }
+.ach > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.ach b { font-size: 0.9rem; }
+.ach small { font-size: 0.75rem; color: var(--muted); line-height: 1.3; }
+.ach-icon { font-size: 1.6rem; width: 36px; text-align: center; flex: none; }
+.ach:not(.got) .ach-icon { filter: grayscale(1); font-size: 1.2rem; }
+.ach-toasts { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 80; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
+.ach-toast { pointer-events: auto; display: flex; gap: 12px; align-items: center; padding: 12px 18px 12px 14px; border-radius: 16px; background: var(--panel); border: 2px solid var(--accent); color: var(--text); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4); animation: toast-in 0.45s cubic-bezier(.2, 1.4, .4, 1); min-width: 260px; }
+.ach-toast > span:last-child { display: flex; flex-direction: column; }
+.ach-toast small { color: var(--accent); font-weight: 700; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.ach-toast em { font-style: normal; font-size: 0.8rem; color: var(--muted); }
+@keyframes toast-in { from { transform: translateY(30px) scale(0.9); opacity: 0; } to { transform: none; opacity: 1; } }

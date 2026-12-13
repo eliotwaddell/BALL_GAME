@@ -3,6 +3,7 @@ import { progress, openingProgress, todayCounts } from '../store';
 import { ALL_LESSONS } from '../learn/curriculum';
 import { OPENINGS } from '../learn/openings';
 import { RANKS, currentRankIndex, dailyPlan, reqDone, targetOf, type PathStats, type Requirement } from '../learn/path';
+import { AchievementGrid } from '../ui/Achievements';
 import puzzlesData from '../data/puzzles.json';
 
 const MATE5 = (puzzlesData as { id: string; mateIn: number }[]).filter((p) => p.mateIn === 5).map((p) => p.id);
@@ -124,6 +125,7 @@ export function Path() {
         </ol>
         <p className="muted small">Ranks are earned once and kept. Ratings can dip; your rank never will. Bot wins only count from even, unassisted games (no takebacks, no hints), and a win against a stronger bot also counts for every weaker one.</p>
       </section>
+      <AchievementGrid />
     </div>
   );
 }
